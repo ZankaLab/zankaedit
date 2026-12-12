@@ -923,6 +923,10 @@ fn route_command(
     if let Some(r) = crate::panels::speech_model::route(app, id, &params, menu) {
         return r;
     }
+    // Remove Filler Words and Remove Pauses from the interface review the cuts first
+    if let Some(r) = crate::panels::text::transcript::route(app, id, &params, menu) {
+        return r;
+    }
     if let Some(r) = crate::panels::menu_dialogs::route(app, ctx, id, &params, menu) {
         if let Err(e) = &r {
             app.ui.status = e.clone();

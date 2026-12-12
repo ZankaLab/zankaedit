@@ -26,6 +26,11 @@ use filmcraft_time::{FrameRate, TICKS_PER_SECOND, Tick, TimeRange};
 
 use crate::EditCtx;
 
+pub mod cuts;
+pub use cuts::{
+    CutItem, CutKind, FillerHit, FillerList, default_fillers, filler_candidates, filler_items, language_code, marked_cuts, pause_items, replace_items,
+};
+
 /// A word of the sequence transcript.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SeqWord {
@@ -221,29 +226,13 @@ pub fn media_word_range(t: &Transcript, a: usize, b: usize, rate: FrameRate) -> 
 
 /// Pauses between consecutive words of at least `min`, as the ranges to remove: each keeps `keep`
 /// of silence next to both words and is snapped inward to frames (pauses shorter than one frame
-/// after that are skipped).
+/// after that are skipped). The reviewed form, with each pause's full length, is [`pause_items`].
 pub fn find_pauses(words: &[SeqWord], min: Tick, keep: Tick, rate: FrameRate) -> Vec<TimeRange> {
-    let mut out = Vec::new();
-    for p in words.windows(2) {
-        let (a, b) = (p[0].end, p[1].start);
-        if b - a < min || b <= a {
-            continue;
-        }
-        let s = a + keep;
-        let e = b - keep;
-        let mut s2 = rate.snap(s);
-        if s2 < s {
-            s2 += rate.frame_duration();
-        }
-        let e2 = rate.snap(e);
-        if e2 > s2 {
-            out.push(TimeRange::from_bounds(s2, e2));
-        }
-    }
-    out
+    pause_items(words, min, keep, rate).into_iter().map(|p| p.cut).collect()
 }
 
-/// The default filler words and phrases (configurable in preferences and per command).
+/// The English filler words and phrases (the sure part of [`default_fillers`] for English; a
+/// command may pass its own list).
 pub const DEFAULT_FILLERS: &[&str] = &["um", "uh", "umm", "uhm", "erm", "er", "ah", "hmm", "mm", "mhm"];
 
 /// Filler words: word index ranges matching one of `fillers` (each a word or a phrase such as

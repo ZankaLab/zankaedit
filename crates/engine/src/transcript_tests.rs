@@ -42,16 +42,23 @@ impl craft_asr::transcribe::Transcriber for CountingTranscriber {
 /// The demo project with a fake transcriber whose transcript fits the first A1 clip's media:
 /// "Hello um world." (Speaker 1), a 1.2 s pause, "Second speaker here." (Speaker 2).
 fn session() -> (Session, ItemId, Tick) {
+    session_with(
+        "en",
+        &[("Hello", 0.2, 0.5, 0), ("um", 0.6, 0.9, 0), ("world.", 1.0, 1.4, 0), ("Second", 2.6, 3.0, 1), ("speaker", 3.0, 3.5, 1), ("here.", 3.5, 4.0, 1)],
+    )
+}
+
+/// The demo project with a fake transcriber in `language` whose words (text, start and end seconds
+/// into the first A1 clip's media, speaker) fit that clip.
+fn session_with(language: &str, spoken: &[(&str, f64, f64, u32)]) -> (Session, ItemId, Tick) {
     let mut s = Session::default();
     s.execute("file.openDemoProject", json!({})).unwrap();
     let q = s.active_sequence().unwrap();
     let a = &q.audio_tracks[0].items[0];
     let (item, sin) = (a.item, a.source_in);
     let sec = |x: f64| sin + Tick::from_seconds_f64(x);
-    let mut t = Transcript { language: "en".into(), ..Default::default() };
-    for (text, a, b, sp) in
-        [("Hello", 0.2, 0.5, 0), ("um", 0.6, 0.9, 0), ("world.", 1.0, 1.4, 0), ("Second", 2.6, 3.0, 1), ("speaker", 3.0, 3.5, 1), ("here.", 3.5, 4.0, 1)]
-    {
+    let mut t = Transcript { language: language.into(), ..Default::default() };
+    for &(text, a, b, sp) in spoken {
         let mut w = Word::new(text, sec(a), sec(b));
         w.speaker = Some(sp);
         t.words.push(w);
@@ -158,6 +165,112 @@ fn remove_fillers_pauses_and_create_captions() {
     assert_eq!(tr.captions[0].text, "Hello world.");
     assert_eq!(tr.captions[1].speaker.as_deref(), Some("Speaker 2"));
     q.check().unwrap();
+}
+
+fn review(s: &mut Session) -> serde_json::Value {
+    s.execute("transcript.reviewCuts", json!({})).unwrap()["review"].clone()
+}
+
+fn kinds(r: &serde_json::Value) -> Vec<String> {
+    r["items"].as_array().unwrap().iter().map(|c| c["kind"].as_str().unwrap().to_string()).collect()
+}
+
+#[test]
+fn previewed_cuts_are_marked_one_by_one_and_applied_in_one_undo_step() {
+    let (mut s, item, _) = session();
+    s.execute("transcript.generate", json!({"items": [item.0]})).unwrap();
+    s.execute("transcript.createCaptions", json!({})).unwrap();
+    let before = s.active_sequence().unwrap().duration();
+    let second_caption = s.active_sequence().unwrap().caption_tracks[0].captions[1].start;
+
+    // previewing changes nothing in the sequence; the pause is an item with its length
+    let r = s.execute("transcript.removePauses", json!({"minSeconds": 1.0, "preview": true})).unwrap();
+    assert_eq!(kinds(&r["review"]), ["pause"]);
+    assert!(r["review"]["items"][0]["seconds"].as_f64().unwrap() >= 1.0);
+    assert_eq!(r["review"]["items"][0]["marked"], true);
+    assert_eq!(s.active_sequence().unwrap().duration(), before, "a preview cuts nothing");
+    // previewing fillers adds them to the review and keeps the pause
+    let r = s.execute("transcript.removeFillers", json!({"preview": true})).unwrap();
+    assert_eq!(kinds(&r["review"]), ["filler", "pause"], "in sequence order");
+    assert_eq!(r["review"]["items"][0]["text"], "um");
+    assert_eq!(s.execute("transcript.inspect", json!({})).unwrap()["review"], r["review"], "inspect shows the review too");
+
+    // unmark the pause: applying removes only the filler
+    let r = s.execute("transcript.markCuts", json!({"kind": "pause", "marked": false})).unwrap();
+    assert_eq!(r["review"]["marked"], 1);
+    let r = s.execute("transcript.applyCuts", json!({})).unwrap();
+    assert_eq!(r["removed"], 1, "{r}");
+    let after = s.active_sequence().unwrap().duration();
+    assert!(after < before && after > before - Tick::from_seconds_f64(1.0), "the filler went, the pause stayed");
+    assert!(!words(&mut s).contains(&"um".to_string()));
+    assert_eq!(review(&mut s), serde_json::Value::Null, "applying ends the review");
+    assert!(s.execute("transcript.applyCuts", json!({})).is_err(), "nothing left to apply");
+    s.active_sequence().unwrap().check().unwrap();
+
+    // marking both and applying: the captions after the cuts move up with the clips
+    s.execute("transcript.removePauses", json!({"minSeconds": 1.0, "preview": true})).unwrap();
+    s.execute("transcript.applyCuts", json!({})).unwrap();
+    let q = s.active_sequence().unwrap();
+    assert!(q.duration() < after - Tick::from_seconds_f64(0.5));
+    assert!(q.caption_tracks[0].captions[1].start < second_caption, "captions follow the ripple");
+
+    // each apply is one undo step
+    s.execute("edit.undo", json!({})).unwrap();
+    assert_eq!(s.active_sequence().unwrap().duration(), after);
+    s.execute("edit.undo", json!({})).unwrap();
+    assert_eq!(s.active_sequence().unwrap().duration(), before);
+}
+
+#[test]
+fn a_review_goes_stale_after_an_edit_and_can_be_cancelled() {
+    let (mut s, item, _) = session();
+    s.execute("transcript.generate", json!({"items": [item.0]})).unwrap();
+    s.execute("transcript.removePauses", json!({"preview": true})).unwrap();
+    assert!(s.execute("transcript.markCuts", json!({"items": [5]})).is_err(), "an index past the review");
+    let r = s.execute("transcript.markCuts", json!({"items": [0]})).unwrap();
+    assert_eq!(r["review"]["items"][0]["marked"], false, "without `marked` an item toggles");
+    s.execute("transcript.lift", json!({"from": 0})).unwrap();
+    assert_eq!(review(&mut s), serde_json::Value::Null, "word indices of the old transcript are not offered");
+    assert!(s.execute("transcript.applyCuts", json!({})).is_err());
+    s.execute("transcript.removePauses", json!({"preview": true})).unwrap();
+    assert_eq!(s.execute("transcript.cancelCuts", json!({})).unwrap()["cancelled"], true);
+    assert_eq!(review(&mut s), serde_json::Value::Null);
+}
+
+#[test]
+fn portuguese_fillers_use_their_list_and_ambiguous_words_need_confirmation() {
+    // "Olá, hum, vou editar um vídeo e, um, pronto." with the article "um" and the filler "um,"
+    let spoken = [
+        ("Olá,", 0.2, 0.5, 0),
+        ("hum,", 0.6, 0.9, 0),
+        ("vou", 1.0, 1.2, 0),
+        ("editar", 1.2, 1.5, 0),
+        ("um", 1.5, 1.6, 0),
+        ("vídeo", 1.6, 2.0, 0),
+        ("e,", 2.1, 2.3, 0),
+        ("um,", 2.4, 2.7, 0),
+        ("pronto.", 2.8, 3.2, 0),
+    ];
+    let (mut s, item, _) = session_with("pt", &spoken);
+    s.execute("transcript.generate", json!({"items": [item.0]})).unwrap();
+
+    let r = s.execute("transcript.removeFillers", json!({"preview": true})).unwrap();
+    let items = r["review"]["items"].as_array().unwrap().clone();
+    let text = |c: &serde_json::Value| c["text"].as_str().unwrap().to_string();
+    assert_eq!(items.iter().map(text).collect::<Vec<_>>(), ["hum,", "um,"], "the article is not listed: {items:?}");
+    assert_eq!((items[0]["kind"].as_str(), items[0]["marked"].as_bool()), (Some("filler"), Some(true)));
+    assert_eq!((items[1]["kind"].as_str(), items[1]["marked"].as_bool()), (Some("suggestion"), Some(false)), "a suggestion waits for the person");
+
+    // removing without a review cuts the sure filler only
+    s.execute("transcript.cancelCuts", json!({})).unwrap();
+    s.execute("transcript.removeFillers", json!({})).unwrap();
+    assert_eq!(words(&mut s), ["Olá,", "vou", "editar", "um", "vídeo", "e,", "um,", "pronto."]);
+
+    // confirming the suggestion cuts it, and the article stays
+    s.execute("transcript.removeFillers", json!({"preview": true})).unwrap();
+    s.execute("transcript.markCuts", json!({"kind": "suggestion", "marked": true})).unwrap();
+    s.execute("transcript.applyCuts", json!({})).unwrap();
+    assert_eq!(words(&mut s), ["Olá,", "vou", "editar", "um", "vídeo", "e,", "pronto."]);
 }
 
 #[test]

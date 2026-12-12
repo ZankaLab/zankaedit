@@ -663,6 +663,9 @@ pub struct Session {
     /// Speech recogniser for `transcript.generate` (None = the Whisper model named by the command,
     /// feature `whisper`). Hosts and tests install one here.
     pub transcriber: Option<Arc<dyn craft_asr::transcribe::Transcriber>>,
+    /// Pauses and filler words found for review before they are cut (`transcript.markCuts`,
+    /// `transcript.applyCuts`); see [`transcript::review`].
+    pub transcript_review: Option<transcript::CutReview>,
     /// Physical memory currently available for long-recording planning, when the host can report it.
     pub memory_probe: Option<fn() -> Option<u64>>,
     /// The Events panel log: failed commands, job results, auto-save errors, messages.
@@ -810,6 +813,7 @@ impl Session {
             export_queue: Default::default(),
             stepped: Vec::new(),
             transcriber: None,
+            transcript_review: None,
             memory_probe: None,
             log: Default::default(),
             browser: Default::default(),

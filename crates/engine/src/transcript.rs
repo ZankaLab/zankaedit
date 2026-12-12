@@ -1010,6 +1010,7 @@ fn inspect(s: &mut Session, p: &Value) -> Result<Value> {
         "paragraphs": paras,
         "speakers": speakers,
         "current": current,
+        "review": review_json(s),
         "items": s.project.transcripts.iter().map(|(i, t)| json!({"item": i.0, "words": t.words.len(), "language": t.language, "source": t.source, "speakers": t.speakers.iter().map(|k| &k.name).collect::<Vec<_>>()})).collect::<Vec<_>>(),
     }))
 }
@@ -1111,23 +1112,182 @@ fn remove_ranges(s: &mut Session, label: &str, ranges: Vec<TimeRange>) -> Result
     Ok(json!({"removed": n, "ticks": total.0, "seconds": total.0 as f64 / TICKS_PER_SECOND as f64}))
 }
 
+/// Pauses and filler words found for review (`transcript.removePauses` / `transcript.removeFillers`
+/// with `preview`), marked or unmarked one by one (`transcript.markCuts`) and removed together in
+/// one undo step (`transcript.applyCuts`). Session state, not saved: it belongs to the sequence and
+/// the project revision it was found in, and any edit makes it stale ([`review`]).
+#[derive(Clone, Debug, PartialEq)]
+pub struct CutReview {
+    pub sequence: ItemId,
+    pub revision: u64,
+    pub epoch: u64,
+    /// In sequence order; word indices are the sequence transcript's at `revision`.
+    pub items: Vec<tx::CutItem>,
+}
+
+impl CutReview {
+    /// How many items are marked and how long they remove together.
+    pub fn marked(&self) -> (usize, Tick) {
+        let ranges = tx::merge_ranges(tx::marked_cuts(&self.items));
+        (self.items.iter().filter(|c| c.marked).count(), Tick(ranges.iter().map(|r| r.duration.0).sum()))
+    }
+}
+
+/// The cut review of the active sequence, while nothing has changed since it was found.
+pub fn review(s: &Session) -> Option<&CutReview> {
+    s.transcript_review.as_ref().filter(|r| Some(r.sequence) == s.state.active_sequence && r.revision == s.revision && r.epoch == s.document_epoch)
+}
+
+fn has_review(s: &Session) -> std::result::Result<(), String> {
+    if review(s).is_some() { Ok(()) } else { Err("there is nothing to review (preview pauses or filler words first)".into()) }
+}
+
+fn seconds(t: Tick) -> f64 {
+    t.0 as f64 / TICKS_PER_SECOND as f64
+}
+
+fn cut_json(i: usize, c: &tx::CutItem, words: &[SeqWord]) -> Value {
+    let mut v = json!({
+        "i": i,
+        "kind": c.kind.name(),
+        "start": c.span.start.0,
+        "end": c.span.end().0,
+        "seconds": seconds(c.span.duration),
+        "cut": range_json(c.cut),
+        "marked": c.marked,
+    });
+    if c.words.is_empty() {
+        // a pause: the word after it
+        v["word"] = json!(c.words.start);
+    } else {
+        v["from"] = json!(c.words.start);
+        v["to"] = json!(c.words.end - 1);
+        v["text"] = json!(words.get(c.words.clone()).map(|w| w.iter().map(|w| w.text.as_str()).collect::<Vec<_>>().join(" ")));
+    }
+    v
+}
+
+fn review_json(s: &Session) -> Value {
+    let Some(r) = review(s) else { return Value::Null };
+    let words = sequence_words(s);
+    let (n, total) = r.marked();
+    json!({
+        "items": r.items.iter().enumerate().map(|(i, c)| cut_json(i, c, &words)).collect::<Vec<_>>(),
+        "marked": n,
+        "markedSeconds": seconds(total),
+    })
+}
+
+/// Replaces the review's items of `kinds` with `new` (a fresh review when there is none or it is
+/// stale) and answers the review.
+fn start_review(s: &mut Session, kinds: &[tx::CutKind], new: Vec<tx::CutItem>) -> Result<Value> {
+    let sequence = s.state.active_sequence.ok_or(EngineError::NoSequence)?;
+    let mut items = review(s).map(|r| r.items.clone()).unwrap_or_default();
+    tx::replace_items(&mut items, kinds, new);
+    s.transcript_review = Some(CutReview { sequence, revision: s.revision, epoch: s.document_epoch, items });
+    Ok(json!({"review": review_json(s)}))
+}
+
 fn remove_pauses(s: &mut Session, p: &Value) -> Result<Value> {
     let words = sequence_words(s);
     let min = Tick::from_seconds_f64(f64_p(p, "minSeconds").unwrap_or(1.0));
     let keep = Tick::from_seconds_f64(f64_p(p, "keepSeconds").unwrap_or(0.15));
+    if bool_p(p, "preview") == Some(true) {
+        let items = tx::pause_items(&words, min, keep, s.sequence_rate());
+        return start_review(s, &[tx::CutKind::Pause], items);
+    }
     let ranges = tx::find_pauses(&words, min, keep, s.sequence_rate());
     remove_ranges(s, "Remove Pauses", ranges)
 }
 
+fn strings_p(p: &Value, k: &str) -> Option<Vec<String>> {
+    p.get(k).and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
+}
+
+/// The filler words of the sequence transcript: with `fillers` (and `suggest`) those lists for
+/// every word; else the default list of `language`, or of each word's transcript language.
+fn filler_hits(s: &Session, words: &[SeqWord], p: &Value) -> Vec<tx::FillerHit> {
+    let given = (strings_p(p, "fillers"), strings_p(p, "suggest"));
+    if given.0.is_some() || given.1.is_some() {
+        let list = tx::FillerList { sure: given.0.unwrap_or_default(), ambiguous: given.1.unwrap_or_default() };
+        return tx::filler_candidates(words, |_| &list);
+    }
+    if let Some(language) = str_p(p, "language") {
+        let list = tx::default_fillers(language);
+        return tx::filler_candidates(words, |_| &list);
+    }
+    let lists: std::collections::BTreeMap<ItemId, tx::FillerList> = words
+        .iter()
+        .map(|w| w.item)
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .map(|i| (i, tx::default_fillers(s.project.transcripts.get(&i).map_or("", |t| t.language.as_str()))))
+        .collect();
+    let fallback = tx::default_fillers("");
+    tx::filler_candidates(words, |i| words.get(i).and_then(|w| lists.get(&w.item)).unwrap_or(&fallback))
+}
+
 fn remove_fillers(s: &mut Session, p: &Value) -> Result<Value> {
     let words = sequence_words(s);
-    let fillers: Vec<String> = match p.get("fillers").and_then(Value::as_array) {
-        Some(a) => a.iter().filter_map(Value::as_str).map(str::to_string).collect(),
-        None => tx::DEFAULT_FILLERS.iter().map(|f| f.to_string()).collect(),
-    };
-    let hits = tx::find_fillers(&words, &fillers);
-    let ranges = tx::filler_ranges(&words, &hits, s.sequence_rate());
+    let hits = filler_hits(s, &words, p);
+    if bool_p(p, "preview") == Some(true) {
+        let items = tx::filler_items(&words, &hits, s.sequence_rate());
+        return start_review(s, &[tx::CutKind::Filler, tx::CutKind::Suggestion], items);
+    }
+    // ambiguous words are suggestions: only a reviewed cut removes them
+    let sure: Vec<std::ops::Range<usize>> = hits.into_iter().filter(|h| !h.ambiguous).map(|h| h.words).collect();
+    let ranges = tx::filler_ranges(&words, &sure, s.sequence_rate());
     remove_ranges(s, "Remove Filler Words", ranges)
+}
+
+fn review_cmd(s: &mut Session, _: &Value) -> Result<Value> {
+    Ok(json!({"review": review_json(s)}))
+}
+
+fn mark_cuts(s: &mut Session, p: &Value) -> Result<Value> {
+    const CMD: &str = "transcript.markCuts";
+    let marked = bool_p(p, "marked");
+    let indices = p.get("items").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_u64).map(|n| n as usize).collect::<Vec<_>>());
+    let kind = str_p(p, "kind");
+    let Some(r) =
+        s.transcript_review.as_mut().filter(|r| Some(r.sequence) == s.state.active_sequence && r.revision == s.revision && r.epoch == s.document_epoch)
+    else {
+        return Err(EngineError::Other("there is nothing to review (preview pauses or filler words first)".into()));
+    };
+    let picked: Vec<usize> = match (indices, kind) {
+        (Some(ix), _) => {
+            if let Some(bad_i) = ix.iter().find(|&&i| i >= r.items.len()) {
+                return Err(bad(CMD, format!("item {bad_i} is out of range (the review has {} items)", r.items.len())));
+            }
+            ix
+        }
+        (None, Some(k)) => {
+            let all = k == "all";
+            if !all && !["pause", "filler", "suggestion"].contains(&k) {
+                return Err(bad(CMD, "`kind` is pause, filler, suggestion or all"));
+            }
+            r.items.iter().enumerate().filter(|(_, c)| all || c.kind.name() == k).map(|(i, _)| i).collect()
+        }
+        (None, None) => return Err(bad(CMD, "`items` (indices) or `kind` is required")),
+    };
+    for i in picked {
+        if let Some(c) = r.items.get_mut(i) {
+            c.marked = marked.unwrap_or(!c.marked);
+        }
+    }
+    Ok(json!({"review": review_json(s)}))
+}
+
+fn apply_cuts(s: &mut Session, _: &Value) -> Result<Value> {
+    let r = review(s).cloned().ok_or_else(|| EngineError::Other("there is nothing to review (preview pauses or filler words first)".into()))?;
+    let out = remove_ranges(s, "Remove Marked Pauses and Fillers", tx::marked_cuts(&r.items))?;
+    s.transcript_review = None;
+    Ok(out)
+}
+
+fn cancel_cuts(s: &mut Session, _: &Value) -> Result<Value> {
+    let had = s.transcript_review.take().is_some();
+    Ok(json!({"cancelled": had}))
 }
 
 fn create_captions(s: &mut Session, p: &Value) -> Result<Value> {
@@ -1433,12 +1593,24 @@ pub fn commands() -> Vec<CommandSpec> {
             "transcript.removePauses",
             "Remove Pauses",
             &["Sequence", "Transcript"],
-            r#"{"minSeconds":f?,"keepSeconds":f?}"#,
+            r#"{"minSeconds":f?,"keepSeconds":f?,"preview":bool?}"#,
             has_transcript,
             remove_pauses,
             true,
         ),
-        spec("transcript.removeFillers", "Remove Filler Words", &["Sequence", "Transcript"], r#"{"fillers":[str]?}"#, has_transcript, remove_fillers, true),
+        spec(
+            "transcript.removeFillers",
+            "Remove Filler Words",
+            &["Sequence", "Transcript"],
+            r#"{"fillers":[str]?,"suggest":[str]?,"language":str?,"preview":bool?}"#,
+            has_transcript,
+            remove_fillers,
+            true,
+        ),
+        spec("transcript.reviewCuts", "Inspect Cut Review", &[], "{}", always, review_cmd, false),
+        spec("transcript.markCuts", "Mark Cuts", &[], r#"{"items":[n]?,"kind":"pause|filler|suggestion|all"?,"marked":bool?}"#, has_review, mark_cuts, true),
+        spec("transcript.applyCuts", "Apply Marked Cuts", &[], "{}", has_review, apply_cuts, true),
+        spec("transcript.cancelCuts", "Cancel Cut Review", &[], "{}", always, cancel_cuts, true),
         spec(
             "transcript.createCaptions",
             "Create Captions from Transcript…",

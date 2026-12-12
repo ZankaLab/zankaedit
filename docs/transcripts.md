@@ -1,8 +1,8 @@
 # Transcripts and text-based editing
 
 FilmCraft's Text panel ▸ **Transcript** tab shows the dialogue of the open sequence as text. Select
-words to mark In/Out, then extract or lift them; remove filler words and long pauses in one step;
-turn the transcript into captions. Every action is an engine command (`transcript.*`), so the CLI,
+words to mark In/Out, then extract or lift them; review filler words and long pauses and remove the
+marked ones in one step; turn the transcript into captions. Every action is an engine command (`transcript.*`), so the CLI,
 the control channel and MCP agents can do the same.
 
 ## Model
@@ -58,10 +58,62 @@ the control channel and MCP agents can do the same.
 | `transcript.select` | Mark In/Out around words `from..=to` (frame-snapped outward) and move the playhead there. |
 | `transcript.extract` / `transcript.lift` | Extract (ripple) or lift the words' frames on the targeted tracks. |
 | `transcript.renameSpeaker` | Rename a speaker by name (every transcript) or by index in one `item`. |
-| `transcript.removeFillers` | Ripple-delete filler words (`fillers`, default um/uh/erm/…; phrases such as "you know" allowed). |
-| `transcript.removePauses` | Ripple-delete pauses longer than `minSeconds`, keeping `keepSeconds` of air on both sides. |
+| `transcript.removeFillers` | Ripple-delete filler words. Without `fillers` it uses the default list of each word's transcript language (or of `language`; see [Filler words](#filler-words)) and cuts only its sure fillers; `fillers` (words or phrases such as "you know") replaces the sure list and `suggest` the ambiguous one. With `preview: true` it cuts nothing and puts the fillers in the cut review instead (sure ones marked, ambiguous ones as unmarked suggestions). |
+| `transcript.removePauses` | Ripple-delete pauses longer than `minSeconds` (default 1), keeping `keepSeconds` (default 0.15) of air on both sides. With `preview: true` it cuts nothing and puts the pauses in the cut review, marked. |
+| `transcript.reviewCuts` | The cut review: its items (`i`, `kind` `pause`/`filler`/`suggestion`, `start`/`end` and `seconds` of the silence or words, the `cut` it removes, `marked`; a pause's `word` is the word after it, a filler's `from`/`to`/`text` its words), how many are `marked` and the `markedSeconds` they remove together; `null` when there is none. `transcript.inspect` lists it as `review` too. |
+| `transcript.markCuts` | Mark or unmark review items: `items` (indices) or `kind` (`pause`, `filler`, `suggestion`, `all`); `marked` sets them, without it each toggles. |
+| `transcript.applyCuts` | Ripple-delete the marked items of the review in one undo step and end the review. |
+| `transcript.cancelCuts` | End the review without cutting. |
 | `transcript.createCaptions` | Lay the words out as captions on a new caption track (`maxChars`, `lines`, `minSeconds`, `maxSeconds`, `gapFrames`). |
 | `transcript.models` / `transcript.downloadModel` | List the speech models (size, licence, installed) / download one. |
+
+## Reviewing cuts
+
+Pauses of at least the strip's **Shortest pause** (1 s by default, kept between sessions) show in
+the transcript as items with their length ("Pause 2.3 s") between the words. Remove Pauses from the
+strip or a menu reviews the pauses of that length; changing it during a review finds the pauses
+again and keeps the filler words' marks. **Remove Filler Words** and **Remove Pauses**, from the Transcript tab's strip, a menu or
+`ui.click`, first open a **cut review** (the commands with `preview: true`); from `engine.execute`
+they cut at once unless `preview` is passed. Previewing pauses keeps the fillers already in the
+review and the other way round, so both can be reviewed and removed together.
+
+In the review, what applying removes is struck through in the transcript and shaded and hatched on
+the timeline over every clip it crosses; items left unmarked are underlined in the transcript and
+outlined on the timeline. A click (or Space or Enter on the focused word) on an item marks or
+unmarks it; the review strip says how many items are marked and how long they remove (announced
+when a mark changes), and offers Remove marked, Mark all, Unmark all, Mark suggestions and Cancel
+review. **Remove marked** (`transcript.applyCuts`) ripple-deletes the marked stretches on every
+unlocked track, captions included, in one undo step.
+
+**List cuts** in the review strip lists every item as a check box ("Pause 2.2 s at 00:00:01:10",
+"Suggested “um” at …"), checked while it is marked; checking or unchecking it marks or unmarks the
+item. The check boxes carry the marks for screen readers and keyboard use, since the strike and the
+underline in the text are drawn only.
+
+The review is session state, not saved with the project. It belongs to the sequence and the
+project revision it was found in: any edit (an undo too) ends it, because its word indices are
+those of the transcript before the edit; preview again.
+
+### Filler words
+
+Each language has a default list of **sure fillers**, which are only hesitation sounds and start
+marked, and **ambiguous words**, which are also ordinary words and are only suggested, unmarked:
+an ambiguous word is never cut unless the person marks it. A word uses the list of its transcript's
+language (`pt`, `pt-BR` and `Portuguese` read as Portuguese).
+
+| Language | Sure fillers | Ambiguous (suggested) |
+|---|---|---|
+| Portuguese | hum, humm, hmm, hm, ahn, ãh, ã, hã, éé, ééé, eh, ehh, uhm, hãa | é, tipo, né, um, uma, então, assim, sabe, tá, aí, ah, bom, quer dizer, tipo assim, na verdade |
+| English | um, uh, umm, uhm, erm, er, ah, hmm, mm, mhm | like, you know, i mean, so, well, basically, actually |
+| Spanish | eh, ehm, em, mmm, mm, hmm | este, o sea, bueno, pues, tipo, como, a ver, vale |
+| French | euh, heu, hum, bah, hmm | ben, genre, quoi, bon, en fait, du coup, tu vois |
+| German | äh, ähm, öh, öhm, hm, hmm | also, halt, quasi, sozusagen, naja |
+| Others | the English sure fillers | none |
+
+An ambiguous word is suggested only where it stands apart from the sentence: after a comma,
+ellipsis, dash or colon, followed by one or by the end of a sentence, next to a silence of 0.25 s,
+or repeated ("tipo, tipo"). So in "e no final, um, a gente" the "um" is suggested, and the
+article in "editar um vídeo" is not listed at all.
 
 ## Speech recognition
 
@@ -157,6 +209,14 @@ the local speech samples (LibriSpeech read speech and dialogue clips) (about 9.5
 Apple-silicon laptop CPU).
 
 ## Limits
+
+- A review made from `engine.execute` with another `minSeconds` shows its own pauses, whatever
+  Shortest pause says.
+- In the text, review items name their word without their mark: the word list's accessibility
+  nodes come from craft-libs and have no struck or underlined state. List cuts shows the marks as
+  check boxes.
+- Recognisers rarely write hesitation sounds; Whisper often leaves them out, so filler removal
+  finds what the transcript has.
 
 - Transcription runs synchronously inside the command (no background job or progress bar yet).
 - The transcript cache recognises a file by its size and a fingerprint of its first and last MiB
