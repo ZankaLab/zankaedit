@@ -135,11 +135,11 @@ pub const COMMANDS: &[UiCommand] = &[
     uic!("mixer.showHideTracks", "Show/Hide Tracks…", [], None),
     uic!("mixer.meterInputOnly", "Meter Input(s) Only", [], None),
     uic!("graphics.beginTextEditing", "Begin Text Editing for a Graphic Layer", [], Some("Cmd+Alt+'")),
-    uic!("help.filmcraftHelp", "FilmCraft Help…", ["Help"], Some("F1")),
-    uic!("app.quit", "Quit FilmCraft", [], Some("Cmd+Q")),
+    uic!("help.filmcraftHelp", "ZankaEdit Help…", ["Help"], Some("F1")),
+    uic!("app.quit", "Quit ZankaEdit", [], Some("Cmd+Q")),
 ];
 
-/// FilmCraft's documentation (Help ▸ FilmCraft Help…, F1).
+/// ZankaEdit's documentation (Help ▸ ZankaEdit Help…, F1).
 pub const HELP_URL: &str = "https://github.com/storytold/filmcraft/tree/main/docs";
 
 const HEIGHT_STEP: f32 = 12.0;
@@ -423,7 +423,7 @@ fn leave_monitor_fullscreen(app: &mut FilmcraftApp, ctx: &egui::Context, which: 
     Ok(json!({"monitor": crate::panels::monitor_view::prefix(which), "fullScreen": false, "floating": true}))
 }
 
-/// View ▸ Restore Program Monitor: dock the Program Monitor where FilmCraft shows it at startup.
+/// View ▸ Restore Program Monitor: dock the Program Monitor where ZankaEdit shows it at startup.
 /// Like Premiere's command it works from any state: a closed or floating preview comes back, and
 /// one docked elsewhere moves to its startup frame, with the workspace's own split size (in some
 /// workspaces the preview is not merely right of the Source but sits left of the Lumetri Color

@@ -143,7 +143,7 @@ fn resolve_control_with(launch: &mut Launch, token_var: &str, resolve: impl Fn(C
     Ok(())
 }
 
-/// Whether a launch file is a FilmCraft project. The extension's case does not matter: Windows file
+/// Whether a launch file is a ZankaEdit project. The extension's case does not matter: Windows file
 /// associations and the Linux MIME glob start the app for `CUT.FCPROJ` too (#850).
 pub fn is_project(path: &str) -> bool {
     Path::new(path).extension().is_some_and(|e| e.eq_ignore_ascii_case("fcproj"))

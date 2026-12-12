@@ -177,8 +177,8 @@ fn recent_projects_list_their_details_and_open_on_a_click() {
     assert!(tops.windows(2).all(|w| w[0] < w[1]), "the rows follow the list's order: {tops:?}");
     // The community links stand in a footer under the list, never over it.
     let last = d.expect_rect("home.recent.2");
-    let discord = d.expect_rect("home.link.discord");
-    assert!(discord[1] >= last[1] + last[3], "the footer {discord:?} is under the last row {last:?}");
+    let website = d.expect_rect("home.link.website");
+    assert!(website[1] >= last[1] + last[3], "the footer {website:?} is under the last row {last:?}");
     // The columns: the type, the size, the folder, and a missing file said in words. The files' details are read off
     // the UI thread, so they land a few passes after the names.
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
@@ -225,12 +225,11 @@ fn file_recent_projects_gives_the_page_details_to_automation() {
 }
 
 /// The header's controls that are there.
-const HEADER: [&str; 12] = [
+const HEADER: [&str; 11] = [
     "header.home",
     "header.mode.import",
     "header.mode.edit",
     "header.mode.export",
-    "header.discord",
     "header.workspaceName",
     "header.appearance",
     "header.quickExport",
@@ -304,7 +303,7 @@ fn with_no_project_open_home_has_the_app_s_header_and_project_commands_wait_for_
     assert!(d.app().project_open());
     assert_eq!(d.app().ui.mode, Mode::Edit);
     let header = d.header();
-    for id in ["header.mode.import", "header.mode.edit", "header.discord", "header.workspaceName", "header.quickExport", "header.search"] {
+    for id in ["header.mode.import", "header.mode.edit", "header.workspaceName", "header.quickExport", "header.search"] {
         assert!(header.contains(&id), "{id} is back: {header:?}");
     }
     assert_ne!(d.app().document_title(), "FilmCraft");

@@ -414,7 +414,7 @@ mod tests {
     fn forget_drops_a_finished_result_not_yet_taken() {
         let ctx = egui::Context::default();
         // jobs run as they are submitted, so both have finished before the forget
-        craft::host::Host::builder(craft::host::AppInfo { id: "filmcraft", name: "FilmCraft", version: "0" })
+        craft::host::Host::builder(craft::host::AppInfo { id: "filmcraft", name: "ZankaEdit", version: "0" })
             .jobs(Arc::new(craft::host::InlineJobs))
             .install(&ctx);
         let mut cache = PeakCache::default();

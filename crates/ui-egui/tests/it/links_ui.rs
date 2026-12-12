@@ -34,17 +34,17 @@ fn community_links_everywhere() {
         let row = rows.iter().find(|row| row["id"] == id).unwrap_or_else(|| panic!("Help menu lists {id}"));
         assert_eq!(row["tooltip"], json!(url), "{id}'s row says its own address");
     }
-    // Header: the Discord button is always there.
-    assert_eq!(d.ids("header.discord"), vec!["header.discord".to_string()]);
+    // A fork: no Discord button in the header, nor a Discord row anywhere.
+    assert!(d.ids("header.discord").is_empty());
+    assert!(rows.iter().all(|row| row["id"] != "help.discord"));
     d.snapshot("header");
-    // About dialog (the framework's): the Discord button, then website, app page, GitHub, issues,
+    // About dialog (the framework's): website, app page, GitHub, issues,
     // read from its access tree by their visible labels.
     d.ok("engine.execute", json!({"command": "app.about", "params": {}}));
     d.frames(3);
     {
         use egui_kittest::kittest::Queryable as _;
         for (label, url) in [
-            ("Join the ArtCraft Discord", links::DISCORD),
             ("getartcraft.com", links::WEBSITE),
             ("FilmCraft on getartcraft.com", links::APP_PAGE),
             ("Source code on GitHub", links::GITHUB),
@@ -67,8 +67,9 @@ fn community_links_everywhere() {
     d.ok("engine.execute", json!({"command": "mode.home", "params": {}}));
     d.frames(3);
     let home = d.ids("home.link.");
-    for id in ["home.link.discord", "home.link.website", "home.link.appPage", "home.link.github"] {
+    for id in ["home.link.website", "home.link.appPage", "home.link.github"] {
         assert!(home.iter().any(|a| a == id), "{id} in {home:?}");
     }
+    assert!(!home.iter().any(|a| a == "home.link.discord"), "no Discord on Home: {home:?}");
     d.snapshot("home");
 }

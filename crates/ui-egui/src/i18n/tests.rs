@@ -157,7 +157,7 @@ fn no_system_faces() -> Arc<dyn egui::FontProvider> {
     Arc::new(|_: &egui::FallbackRequest<'_>| -> Option<egui::FontInsert> { None })
 }
 
-/// FilmCraft's own faces and no craft or system face for CJK.
+/// ZankaEdit's own faces and no craft or system face for CJK.
 fn without_cjk_source() -> crate::appearance::FontSource {
     crate::appearance::FontSource::with(&[], no_system_faces())
 }
@@ -169,7 +169,7 @@ fn installed(source: &crate::appearance::FontSource) -> egui::Context {
     ctx
 }
 
-/// A context with FilmCraft's own faces and no craft or system face for CJK.
+/// A context with ZankaEdit's own faces and no craft or system face for CJK.
 fn without_cjk() -> egui::Context {
     installed(&without_cjk_source())
 }
@@ -772,7 +772,7 @@ fn japanese_needs_an_installed_font() {
     switch(&mut app, &ctx, "app.language.english");
 }
 
-/// Every letter of each Latin and Cyrillic language FilmCraft offers, with its quotation marks,
+/// Every letter of each Latin and Cyrillic language ZankaEdit offers, with its quotation marks,
 /// even ones no catalog row uses yet. CJK languages need an installed face
 /// (`japanese_needs_an_installed_font`, `chinese_switches_and_persists_or_is_refused_without_a_font`).
 const ALPHABETS: [(&str, &str); 12] = [
@@ -813,7 +813,7 @@ fn undrawn(ctx: &egui::Context, text: impl Iterator<Item = char>) -> Vec<(String
     missing
 }
 
-/// Each Latin and Cyrillic catalog draws with FilmCraft's own faces alone, no craft or system face:
+/// Each Latin and Cyrillic catalog draws with ZankaEdit's own faces alone, no craft or system face:
 /// its alphabet, its own name and every letter, quote, dash and ellipsis its rows use, in every
 /// font family the interface installs.
 #[test]

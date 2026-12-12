@@ -90,7 +90,7 @@ fn ensure() -> Result<(), DevIconError> {
     }
     let applications = user_dir.join("applications");
     std::fs::create_dir_all(&applications).map_err(DevIconError::Io)?;
-    let body = desktop_file_content(APP_ID, "FilmCraft", &quoted);
+    let body = desktop_file_content(APP_ID, "ZankaEdit", &quoted);
     std::fs::write(applications.join(&file_name), body).map_err(DevIconError::Io)?;
     Ok(())
 }
@@ -267,7 +267,7 @@ mod tests {
             .join("\n")
             + "\n";
         let quoted = craft::update::desktop_entry::exec_quote(std::path::Path::new("/target/debug/filmcraft")).unwrap();
-        let body = desktop_file_content("ai.storyteller.filmcraft", "FilmCraft", &quoted);
+        let body = desktop_file_content("ai.storyteller.filmcraft", "ZankaEdit", &quoted);
         assert_eq!(body, expected);
     }
 
@@ -276,7 +276,7 @@ mod tests {
     fn exec_round_trips_through_both_layers() {
         for exe in ["/home/dev/Projects/filmcraft/target/debug/filmcraft", "/opt/film craft/filmcraft", "/a$b\"c`d\\e%"] {
             let quoted = craft::update::desktop_entry::exec_quote(std::path::Path::new(exe)).unwrap();
-            let body = desktop_file_content("ai.storyteller.filmcraft", "FilmCraft", &quoted);
+            let body = desktop_file_content("ai.storyteller.filmcraft", "ZankaEdit", &quoted);
             assert_eq!(exec_line(&body).as_deref(), Some(exe));
             assert!(desktop_file_exec_is_ours(&body, exe));
         }
@@ -287,7 +287,7 @@ mod tests {
     #[test]
     fn desktop_file_exec_is_ours_matches_only_our_binary() {
         let quoted = craft::update::desktop_entry::exec_quote(std::path::Path::new("/a/filmcraft")).unwrap();
-        let body = desktop_file_content("ai.storyteller.filmcraft", "FilmCraft", &quoted);
+        let body = desktop_file_content("ai.storyteller.filmcraft", "ZankaEdit", &quoted);
         assert!(!desktop_file_exec_is_ours(&body, "/a/filmcraft-old"));
         assert!(!desktop_file_exec_is_ours(&body, "/b/filmcraft"));
         assert!(!desktop_file_exec_is_ours("Exec=filmcraft %F\n", "/a/filmcraft"));

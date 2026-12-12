@@ -1,4 +1,4 @@
-//! Programmatic control of the running app (agents, tests, MCP bridge): FilmCraft's method table
+//! Programmatic control of the running app (agents, tests, MCP bridge): ZankaEdit's method table
 //! over the framework's control channel.
 //!
 //! A transport (TCP in the desktop app, a channel in tests) sends [`ControlRequest`]s; the logic
@@ -84,7 +84,7 @@ fn err(e: impl std::fmt::Display) -> Reply {
     Reply::from_result(Err(e.to_string()))
 }
 
-/// FilmCraft's monitors take screen points: no canvas maps document coordinates, so a request in
+/// ZankaEdit's monitors take screen points: no canvas maps document coordinates, so a request in
 /// document coordinates is refused by the framework (`synthetic::NO_DOCUMENT`).
 fn no_document(_page: usize, _at: egui::Pos2) -> Option<egui::Pos2> {
     None

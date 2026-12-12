@@ -1,4 +1,4 @@
-//! FilmCraft hosts the craft runtime from its own eframe `App` through the `craft::ui::shell::embed` hooks
+//! ZankaEdit hosts the craft runtime from its own eframe `App` through the `craft::ui::shell::embed` hooks
 //! (craft-libs docs/craft-framework.md, section 2.2): [`install`] once in the app creator, [`before_input`] in
 //! `raw_input_hook`, [`close_path`] last in `logic` and [`before_ui`] first in `ui`.
 //!
@@ -41,12 +41,12 @@ pub(crate) fn fixed_overrides() -> Overrides {
 }
 
 /// Installs the app's host (its name and version for the runtime's dialogs and the dock's words, and `files`) on
-/// `ctx` unless the context has one. FilmCraft's own catalogs are not craft-i18n's, so the host carries none and the
+/// `ctx` unless the context has one. ZankaEdit's own catalogs are not craft-i18n's, so the host carries none and the
 /// framework's words are English.
 fn install_host(ctx: &Context, files: Arc<dyn craft::host::Files>) {
     if Host::try_of_ctx(ctx).is_none() {
         // The 128 px app icon: the update dialogs show it beside the name, as production did.
-        Host::builder(AppInfo { id: "filmcraft", name: "FilmCraft", version: env!("CARGO_PKG_VERSION") })
+        Host::builder(AppInfo { id: "filmcraft", name: "ZankaEdit", version: env!("CARGO_PKG_VERSION") })
             .icon_png(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.filmcraft.png"))
             .files(files)
             .install(ctx);
@@ -193,7 +193,7 @@ pub fn before_input(ctx: &Context, app: &mut FilmcraftApp) {
     let system = system_appearance(ctx);
     embed::before_input(ctx, |output| {
         app.fired.extend(output.fired);
-        // Paste and Paste Insert stay disabled while FilmCraft's own clipboard is empty, as the menu shows them, but
+        // Paste and Paste Insert stay disabled while ZankaEdit's own clipboard is empty, as the menu shows them, but
         // their keys still paste files or an image from the system clipboard in the Timeline and the Project panel
         // (#611); `menus::route` tries the system clipboard first and otherwise says why nothing was pasted.
         let pastes: Vec<_> = output.declined.into_iter().filter(|fired| menus::pastes_system_media(app, fired.command.id.as_ref())).collect();

@@ -1,6 +1,6 @@
 //! Community and project links (Help menu, About dialog, header Discord button, Home screen).
 //!
-//! FilmCraft is part of the ArtCraft family: the community lives on the ArtCraft Discord, every
+//! ZankaEdit is part of the ArtCraft family: the community lives on the ArtCraft Discord, every
 //! app has a page on the ArtCraft website and a public GitHub repository.
 
 use std::sync::Arc;
@@ -17,22 +17,20 @@ use craft::ui::text::SelectableText;
 /// The app's short name, used in the website and repository URLs.
 pub const APP: &str = "filmcraft";
 
-/// The ArtCraft community Discord.
-pub const DISCORD: &str = "https://discord.gg/artcraft";
 /// The ArtCraft website.
 pub const WEBSITE: &str = "https://getartcraft.com";
-/// FilmCraft's page on the ArtCraft website.
+/// ZankaEdit's page on the ArtCraft website.
 pub const APP_PAGE: &str = "https://getartcraft.com/apps/filmcraft";
-/// FilmCraft's source repository.
+/// ZankaEdit's source repository.
 pub const GITHUB: &str = "https://github.com/storytold/filmcraft";
-/// New issue on FilmCraft's repository.
+/// New issue on ZankaEdit's repository.
 pub const ISSUES: &str = "https://github.com/storytold/filmcraft/issues";
 /// The Lined Script guide, which the Lined Script's help opens.
 pub const LINED_SCRIPT_HELP: &str = "https://github.com/storytold/filmcraft/blob/main/docs/lined-script.md";
 
-/// (command id, label, url) for every link, in menu order.
-pub const ALL: [(&str, &str, &str); 5] = [
-    ("help.discord", "Join the ArtCraft Discord…", DISCORD),
+/// (command id, label, url) for every link, in menu order. ZankaEdit is a fork: it links no community of its own, and
+/// does not send people to upstream's Discord as if it were ours.
+pub const ALL: [(&str, &str, &str); 4] = [
     ("help.website", "ArtCraft Website", WEBSITE),
     ("help.appPage", "FilmCraft on getartcraft.com", APP_PAGE),
     ("help.github", "FilmCraft on GitHub", GITHUB),
@@ -52,7 +50,7 @@ pub fn url_for(command: &str) -> Option<&'static str> {
 }
 
 /// What a Help menu item does, shown when the pointer rests on it: just the address a link opens
-/// in the web browser, or what an item that stays inside FilmCraft does.
+/// in the web browser, or what an item that stays inside ZankaEdit does.
 pub fn menu_hint(command: &str) -> Option<String> {
     let url = if command == "help.filmcraftHelp" { Some(crate::panels::keyboard::HELP_URL) } else { url_for(command) };
     if let Some(url) = url {
@@ -62,8 +60,8 @@ pub fn menu_hint(command: &str) -> Option<String> {
         match command {
             "help.revealLogFiles" => tl!("Saves this session's log and shows it in your file manager."),
             "help.systemCompatibilityReport" => tl!("Shows a report on this computer."),
-            "app.about" => tl!("Shows the version, community links and credits in a FilmCraft window."),
-            "app.checkForUpdates" => tl!("Looks for a newer FilmCraft release and offers to update."),
+            "app.about" => tl!("Shows the version, community links and credits in a ZankaEdit window."),
+            "app.checkForUpdates" => tl!("Looks for a newer ZankaEdit release and offers to update."),
             _ => return None,
         }
         .to_string(),
@@ -167,7 +165,7 @@ mod tests {
         assert_eq!(APP_PAGE, format!("{WEBSITE}/apps/{APP}"));
         assert_eq!(GITHUB, format!("https://github.com/storytold/{APP}"));
         assert!(ALL.iter().all(|(id, _, u)| id.starts_with("help.") && u.starts_with("https://")));
-        assert_eq!(url_for("help.discord"), Some(DISCORD));
+        assert_eq!(url_for("help.discord"), None, "no Discord link in a fork");
         assert_eq!(url_for("help.nope"), None);
     }
 

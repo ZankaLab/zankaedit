@@ -1,8 +1,7 @@
 asset:        ai.storyteller.filmcraft.png
-title:        FilmCraft app icon, Linux hicolor theme 24 px
-author:       Brandon Thomas (FilmCraft owner), for the FilmCraft project
-source:       original work (drawn by the owner in ArtCraft, then vectorised)
+title:        ZankaEdit app icon (ZankaStudios family tile: the app's symbol and its code "Ed" on its gradient)
+author:       ZankaStudios
+source:       original work drawn by D:/zankastudios/tools/glyphs.py and zanka_tile.py, rendered by tools/svg2png (resvg); replaces the FilmCraft icon under the same file name
 license:      MIT OR Apache-2.0
 license-file: assets/app-icon/LICENSE.txt
-added:        2026-10-02 by Claude (agent) for Brandon Thomas
-notes:        Rendered from filmcraft.svg with resvg by packaging/icons.sh.
+added:        2026-12-11 by Claude (agent) for ZankaStudios

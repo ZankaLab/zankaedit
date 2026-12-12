@@ -1,11 +1,11 @@
 # Ukrainian (uk) catalog. Columns separated by TAB: context <TAB> source <TAB> translation
 # Empty context is a plain UI string. Escapes: \n, \t, \\; preserve placeholders and trailing ….
-# Original clean-room translations from the meaning of FilmCraft's English menu labels,
+# Original clean-room translations from the meaning of ZankaEdit's English menu labels,
 # using Ukrainian video-editing vocabulary. No proprietary localization resources were used.
 # Core menu coverage; other interface strings fall back to English.
 @id	language.name	Українська
 
-	About FilmCraft	Про FilmCraft
+	About ZankaEdit	Про ZankaEdit
 	Add Audio Submix Track	Додати доріжку підміксу аудіо
 	Add Caption at Playhead	Додати субтитр у позиції курсора відтворення
 	Add Chapter Marker…	Додати маркер розділу…
@@ -127,7 +127,7 @@
 	File	Файл
 	File…	Файл…
 	Fill frame	Заповнити кадр
-	FilmCraft Help…	Довідка FilmCraft…
+	ZankaEdit Help…	Довідка ZankaEdit…
 	FilmCraft on GitHub	FilmCraft на GitHub
 	FilmCraft on getartcraft.com	FilmCraft на getartcraft.com
 	Find Next	Знайти далі
@@ -300,7 +300,7 @@
 	Select Previous Graphic	Вибрати попередній графічний елемент
 	Select Previous Layer	Вибрати попередній шар
 	Selection Follows Playhead	Виділення слідує за курсором відтворення
-	Selection as FilmCraft Project…	Виділення як проєкт FilmCraft…
+	Selection as ZankaEdit Project…	Виділення як проєкт ZankaEdit…
 	Selection…	Виділення…
 	Send Backward	Перемістити назад
 	Send to Back	На задній план

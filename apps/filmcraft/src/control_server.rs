@@ -1,4 +1,4 @@
-//! Loopback control server with FilmCraft's explicit credential policy.
+//! Loopback control server with ZankaEdit's explicit credential policy.
 
 use craft::automation::{
     args::ControlOptions,

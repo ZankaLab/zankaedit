@@ -402,7 +402,7 @@ mod tests {
         session.execute("file.openDemoProject", json!({})).unwrap();
         let ctx = egui::Context::default();
         // jobs run as they are submitted, so a pass's comparison has finished before the next pump
-        craft::host::Host::builder(craft::host::AppInfo { id: "filmcraft", name: "FilmCraft", version: "0" })
+        craft::host::Host::builder(craft::host::AppInfo { id: "filmcraft", name: "ZankaEdit", version: "0" })
             .jobs(Arc::new(craft::host::InlineJobs))
             .install(&ctx);
         let (first, item, start, source_in, duration) = {
@@ -444,14 +444,14 @@ mod tests {
         assert!(clips(&app).iter().all(|c| app.tl.duplicates.of(*c).is_some()), "both are marked again after redo");
     }
 
-    /// Both fx badges read on the clips they mark in every FilmCraft look, Light included: over each default media
+    /// Both fx badges read on the clips they mark in every ZankaEdit look, Light included: over each default media
     /// label's fill, the badge ink holds the theme's text contrast minimum, the effects badge keeps the warning's warm
     /// hue and the two badges stay apart (row 1847).
     #[test]
     fn fx_badges_hold_text_contrast_on_default_clip_fills_in_every_look() {
         use craft::theme::{AppId, Appearance, Contrast, Mode, Size, TextSize, ThemeId, builtins, contrast_ratio, over, resolve, text_contrast_min};
         use filmcraft_engine::settings::LabelPrefs;
-        let app = AppId::parse(crate::appearance::APP_ID).expect("FilmCraft's app id has the id form");
+        let app = AppId::parse(crate::appearance::APP_ID).expect("ZankaEdit's app id has the id form");
         let themes = builtins();
         let prefs = LabelPrefs::default();
         let d = &prefs.defaults;

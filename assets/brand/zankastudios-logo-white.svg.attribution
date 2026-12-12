@@ -1,0 +1,8 @@
+asset:        zankastudios-logo-white.svg
+title:        ZankaStudios wordmark (white text, for dark interfaces)
+author:       ZankaStudios
+source:       original work; the lettering is Inter Bold and Inter Regular (assets/fonts, OFL-1.1) converted to outlines
+license:      MIT OR Apache-2.0 (the outlined Inter glyphs remain under OFL-1.1, see assets/fonts/OFL-Inter.txt)
+license-file: assets/app-icon/LICENSE.txt
+added:        2026-12-11 by Claude (agent) for ZankaStudios
+notes:        Shown in the About dialog and on the Home screen (crates/ui-egui/src/panels/about.rs, wordmark()).

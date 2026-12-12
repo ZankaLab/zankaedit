@@ -1,4 +1,4 @@
-//! FilmCraft's panels and workspaces. craft-ui's docking owns the frame tree, the tab strips,
+//! ZankaEdit's panels and workspaces. craft-ui's docking owns the frame tree, the tab strips,
 //! floating windows and gestures (`dock_ui.rs` draws it); this module names the
 //! panels and builds the built-in workspaces.
 
@@ -151,7 +151,7 @@ impl PanelKind {
     }
 }
 
-/// A FilmCraft panel arrangement: craft-ui's frame tree and floating windows.
+/// A ZankaEdit panel arrangement: craft-ui's frame tree and floating windows.
 pub type Layout = craft::behavior::dock::Layout<PanelKind>;
 /// What a saved workspace stores: its layout, closed panels and lock.
 pub type Workspace = craft::behavior::dock::Workspace<PanelKind>;
@@ -161,7 +161,7 @@ pub fn rect_of([x, y, width, height]: [f32; 4]) -> Rect {
     Rect::from_min_size(pos2(x, y), vec2(width, height))
 }
 
-/// `rect` as `[x, y, width, height]`, the form FilmCraft's own files keep.
+/// `rect` as `[x, y, width, height]`, the form ZankaEdit's own files keep.
 pub fn array_of(rect: Rect) -> [f32; 4] {
     [rect.min.x, rect.min.y, rect.width(), rect.height()]
 }
@@ -648,7 +648,7 @@ mod workspace_compat {
     }
 }
 
-/// The frame tree and floating groups FilmCraft wrote before its workspaces were craft-ui
+/// The frame tree and floating groups ZankaEdit wrote before its workspaces were craft-ui
 /// [`Workspace`]s.
 mod legacy {
     use super::{Axis, Floating, Layout, Node, PanelKind, SplitSize, array_of, rect_of};
@@ -921,7 +921,7 @@ fn workspace_root(name: &str) -> Node<PanelKind> {
     }
 }
 
-/// FilmCraft's queries and changes on a [`Layout`] beyond craft-ui's actions.
+/// ZankaEdit's queries and changes on a [`Layout`] beyond craft-ui's actions.
 pub trait LayoutExt {
     /// Whether `panel` is the shown tab of its frame or floating window.
     fn is_visible(&self, panel: PanelKind) -> bool;
@@ -1108,7 +1108,7 @@ mod tests {
         assert_eq!(d.root, Some(tabs(&[PanelKind::Project, PanelKind::MediaBrowser, PanelKind::Info, PanelKind::Events], 3)));
     }
 
-    /// A workspace file written before FilmCraft saved craft-ui workspaces still opens, and a
+    /// A workspace file written before ZankaEdit saved craft-ui workspaces still opens, and a
     /// saved workspace reads back as written.
     #[test]
     fn saved_workspaces_read_earlier_files_and_round_trip() {

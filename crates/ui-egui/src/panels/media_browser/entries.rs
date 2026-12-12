@@ -132,7 +132,7 @@ fn apply_selection(app: &mut FilmcraftApp, ctx: &egui::Context, selection: craft
 /// The frame a tile's picture shows: the hovered fraction the grid reported with Hover Scrub on, else 0.3.
 const RESTING_FRACTION: f32 = 0.3;
 
-/// The files a drag carries out of the browser: not folders, and not FilmCraft projects (File ▸
+/// The files a drag carries out of the browser: not folders, and not ZankaEdit projects (File ▸
 /// Import or Import from the browser brings a project in; a drag does not).
 fn draggable(entries: &[Entry]) -> std::collections::HashSet<String> {
     let project = |path: &str| std::path::Path::new(path).extension().is_some_and(|ext| ext.eq_ignore_ascii_case("fcproj"));

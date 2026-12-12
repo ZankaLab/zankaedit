@@ -153,7 +153,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, response: &egui::Response
         Anchor::Rect(rect) => *rect,
         _ => response.rect,
     };
-    // A context menu (its rows show no shortcut in FilmCraft) the Timeline's own requests open and place. It is built
+    // A context menu (its rows show no shortcut in ZankaEdit) the Timeline's own requests open and place. It is built
     // only while a request's target is open, so the opener's own secondary clicks never open a stale target.
     Menu::context(tl!("Timeline"), response).anchor(anchor).open(Bind::bound(&mut open)).show(ui, |ui, _| match keyframes {
         Some(track) => crate::panels::timeline_automation::header_menu(app, ui, track, rect),

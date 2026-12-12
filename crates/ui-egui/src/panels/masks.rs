@@ -29,7 +29,7 @@ pub(crate) struct MaskPen {
 pub(crate) fn start_pen(app: &mut FilmcraftApp, clip: ClipId, effect: usize) {
     let mut tool = craft::draw::ui::pen::PenTool::new();
     tool.shape(craft::draw::ui::pen::PenShape::closed(3));
-    // production's pen draws a line from the last vertex to the pointer: FilmCraft has no Path Options, so the rubber band
+    // production's pen draws a line from the last vertex to the pointer: ZankaEdit has no Path Options, so the rubber band
     // is always on
     let mut options = craft::draw::ui::pen::PathOptionsSettings::default();
     options.rubber_band = true;

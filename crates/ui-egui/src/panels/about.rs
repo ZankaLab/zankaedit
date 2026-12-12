@@ -1,4 +1,4 @@
-//! Help ▸ About FilmCraft: the framework's About dialog over FilmCraft's name, version, ArtCraft
+//! Help ▸ About ZankaEdit: the framework's About dialog over ZankaEdit's name, version, ArtCraft
 //! links and the contributor and model credits baked in at build time (`build.rs`). The dialog
 //! opens its own links (`Cx::open_url`); its automation ids are `AboutDialog`'s.
 
@@ -87,25 +87,24 @@ pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) -> bool {
     open && out.closed.is_none()
 }
 
-/// The ArtCraft wordmark, black on a light interface and white on a dark one: the one source of
+/// The ZankaStudios wordmark, black on a light interface and white on a dark one: the one source of
 /// it, for the About dialog and the Import screen.
 pub(crate) fn wordmark() -> AboutImage {
-    AboutImage::svg("ArtCraft", include_bytes!("../../../../docs/brand/artcraft-logo.svg"))
-        .dark(include_bytes!("../../../../docs/brand/artcraft-logo-white.svg"))
+    AboutImage::svg("ZankaStudios", include_bytes!("../../../../assets/brand/zankastudios-logo.svg"))
+        .dark(include_bytes!("../../../../assets/brand/zankastudios-logo-white.svg"))
 }
 
-/// The name, version and links the dialog shows: the ArtCraft Discord first and accented, then
-/// the websites and the source links, then the licence line.
+/// The name, version and links the dialog shows: the upstream FilmCraft/ArtCraft pages this fork
+/// is built on, then the source links, then the licence line.
 pub(crate) fn info() -> AboutInfo {
     let globe = || IconId::new("globe");
     let code = || IconId::new("code");
     AboutInfo::new(
         crate::os_window::name(),
-        tl!("A clean-room, pure-Rust non-linear video editor. Part of the ArtCraft family.").to_owned(),
+        tl!("A non-linear video editor from ZankaStudios, built on FilmCraft from the ArtCraft family.").to_owned(),
         crate::os_window::display_version(),
     )
     .mark(wordmark())
-    .community(AboutLink::new(tl!("Join the ArtCraft Discord").to_owned(), links::DISCORD).icon(IconId::new("chat")))
     .links([
         AboutLink::new("getartcraft.com", links::WEBSITE).icon(globe()),
         AboutLink::new(tl!("FilmCraft on getartcraft.com").to_owned(), links::APP_PAGE).icon(globe()),

@@ -1,4 +1,4 @@
-//! FilmCraft desktop app.
+//! ZankaEdit desktop app.
 //!
 //! Usage: `filmcraft [--control <port>] [--demo|--empty] [--recover|--no-recover] [--data-dir <dir>]
 //! [project.fcproj | media files…]`; `--help` prints the options, `--version` the version. An
@@ -125,7 +125,7 @@ fn prepare_launch() -> Option<Vec<std::ffi::OsString>> {
     // Bare version queries do not resolve a profile or depend on HOME/LOCALAPPDATA.
     if build_flavor::COMPILED == build_flavor::BuildFlavor::NightlyV1 && matches!(argv.as_slice(), [arg] if arg == "--version" || arg == "-V") {
         use std::io::Write as _;
-        let _ = writeln!(std::io::stdout(), "FilmCraft {}", build_flavor::version(build_flavor::COMPILED, version_text()));
+        let _ = writeln!(std::io::stdout(), "ZankaEdit {}", build_flavor::version(build_flavor::COMPILED, version_text()));
         return None;
     }
     // The graphics test child is an internal re-entry of this same program
@@ -141,7 +141,7 @@ fn prepare_launch() -> Option<Vec<std::ffi::OsString>> {
     // -- --version`: answered before process identity, logging or any window.
     if build_flavor::COMPILED == build_flavor::BuildFlavor::NightlyV1 && !internal && early.is_version_query() {
         use std::io::Write as _;
-        let _ = writeln!(std::io::stdout(), "FilmCraft {}", build_flavor::version(build_flavor::COMPILED, version_text()));
+        let _ = writeln!(std::io::stdout(), "ZankaEdit {}", build_flavor::version(build_flavor::COMPILED, version_text()));
         return None;
     }
     if let Err(error) = initialize_nightly_process_identity() {
@@ -183,7 +183,7 @@ fn nightly_cli_override_error(nightly: bool, launch: &Launch) -> Option<&'static
         return None;
     }
     if launch.control.port.is_some() || launch.control_input_only {
-        return Some("filmcraft: a nightly-v1 start does not start the stable control server; drive FilmCraft Nightly through ArtCraft Launcher");
+        return Some("filmcraft: a nightly-v1 start does not start the stable control server; drive ZankaEdit Nightly through ArtCraft Launcher");
     }
     if launch.data_dir.is_some() {
         return Some("filmcraft: nightly-v1 cannot be combined with --data-dir; use --launch-profile nightly-v1 --profile-root <dir>");
@@ -284,7 +284,7 @@ fn main() -> eframe::Result {
     let mut graphics = Start::begin(data_root.as_deref(), launch.graphics, version_text());
     // Windows: test the mode in a child process first when anything changed since the last start
     // that worked, so a driver that hangs moves on to the next mode, or ends in a message saying
-    // what each mode did, instead of a FilmCraft that runs with no window (#1061, #2634).
+    // what each mode did, instead of a ZankaEdit that runs with no window (#1061, #2634).
     // A Nightly's test child runs under the same private profile: its arguments follow the mode, and
     // `prepare_launch` reads them there.
     let child_args = launch_profile::current().root().map(|root| launch_profile::launch_arguments(root, &[])).unwrap_or_default();
@@ -294,7 +294,7 @@ fn main() -> eframe::Result {
         log::error!("{msg}");
         craft::platform::logs::crash::record(&msg);
         graphics.abandon();
-        let _ = rfd::MessageDialog::new().set_title("FilmCraft").set_description(&msg).set_level(rfd::MessageLevel::Error).show();
+        let _ = rfd::MessageDialog::new().set_title("ZankaEdit").set_description(&msg).set_level(rfd::MessageLevel::Error).show();
         std::process::exit(1);
     }
     // The GPU export renderer creates its own wgpu instance with every backend; after a start
@@ -336,7 +336,7 @@ fn main() -> eframe::Result {
     let os_requests = OsRequests::new();
     #[cfg(target_os = "macos")]
     let _apple_events = craft::platform::open::apple_events::install(os_requests.intake.sender());
-    // A panic in a FilmCraft started again for it saved the next mode for the next launch.
+    // A panic in a ZankaEdit started again for it saved the next mode for the next launch.
     let mut next_saved = false;
     let started = loop {
         let mut options = native_options(launch.control.port.is_some());
@@ -409,7 +409,7 @@ fn main() -> eframe::Result {
         }
         log::error!("{msg}");
         craft::platform::logs::crash::record(&msg);
-        let _ = rfd::MessageDialog::new().set_title("FilmCraft").set_description(&msg).set_level(rfd::MessageLevel::Error).show();
+        let _ = rfd::MessageDialog::new().set_title("ZankaEdit").set_description(&msg).set_level(rfd::MessageLevel::Error).show();
     }
     started
 }
@@ -456,10 +456,10 @@ fn native_options(agent: bool) -> eframe::NativeOptions {
 
 /// Who draws the main window's frame: the window opens with it (`native_options`) and the runtime is told it
 /// (`app_creator`), so the header keeps the room of the macOS traffic lights over a full-size content view. Where
-/// FilmCraft draws its own caption buttons they are the Windows family on every desktop.
+/// ZankaEdit draws its own caption buttons they are the Windows family on every desktop.
 fn frame_decision() -> craft::window::policy::Decision {
     let backend = craft::host::target::Backend::from_env();
-    // FilmCraft's caption buttons are the Windows ones wherever it draws them (KDE and GNOME too): 46 points wide, the
+    // ZankaEdit's caption buttons are the Windows ones wherever it draws them (KDE and GNOME too): 46 points wide, the
     // bar's height, flush with the window's edge, a line, a square and a cross, Close red under the pointer.
     craft::window::policy::decide_for_family(
         craft::window::Prefix::new("FILMCRAFT"),
@@ -640,9 +640,9 @@ fn app_creator(
             app.disable_updates();
             if health.previous_unclean || health.warning {
                 let message = if health.previous_unclean {
-                    "The previous FilmCraft Nightly session did not finish normally. You can report a problem from About. No diagnostics have been sent."
+                    "The previous ZankaEdit Nightly session did not finish normally. You can report a problem from About. No diagnostics have been sent."
                 } else {
-                    "FilmCraft Nightly could not record session health in its private profile. You can still edit, but abnormal-exit detection is unavailable."
+                    "ZankaEdit Nightly could not record session health in its private profile. You can still edit, but abnormal-exit detection is unavailable."
                 };
                 let mut notice = filmcraft_ui_egui::notices::Notice::new(filmcraft_ui_egui::os_window::name(), vec![message.to_owned()]);
                 // Cleared only once a kept pass drew the notice: closing before that keeps the
@@ -695,7 +695,7 @@ fn app_creator(
     })
 }
 
-/// Agents in the open window: while agents may use FilmCraft (Settings ▸ AI Integrations; with the
+/// Agents in the open window: while agents may use ZankaEdit (Settings ▸ AI Integrations; with the
 /// suite's `AI-MCP` flag the ArtCraft Launcher's switch, Settings › AI agents), the agent link serves the control channel for `filmcraft-cli mcp` and publishes
 /// `agent-connection.json` in the data folder (`filmcraft_ui_egui::agents`). `--control` manages its
 /// own server for the whole run instead. A Nightly build is not the app the launcher's switch names,
@@ -710,11 +710,11 @@ fn agents(control_port: Option<u16>, data_dir: Option<std::path::PathBuf>, ctx: 
         remove_stale_connection(dir);
     }
     let wake = ctx.clone();
-    // The launcher's app list names FilmCraft by its catalog id, the same as the Nightly profile's.
+    // The launcher's app list names ZankaEdit by its catalog id, the same as the Nightly profile's.
     let switch = AgentSwitch::watch(profile_root::APP_ID, move || wake.request_repaint());
     match control_port {
         Some(port) => filmcraft_ui_egui::agents::Agents::managed_by_launch(port, switch),
-        None => filmcraft_ui_egui::agents::Agents::new(AgentLink::new(data_dir, format!("FilmCraft {}", version_text())), switch),
+        None => filmcraft_ui_egui::agents::Agents::new(AgentLink::new(data_dir, format!("ZankaEdit {}", version_text())), switch),
     }
 }
 
@@ -800,7 +800,7 @@ mod tests {
         let child = os(&["--test-graphics-start", "default", "--launch-profile", "nightly-v1", "--profile-root", root, "--"]);
         let launch = crate::launch_profile::parse_startup(crate::build_flavor::BuildFlavor::NightlyV1, child[2..].to_vec()).unwrap();
         assert_eq!(super::runnable_argv(true, child.clone(), &launch), child);
-        assert!(crate::args::parse(argv).is_err(), "the raw Launcher line is not a FilmCraft command line");
+        assert!(crate::args::parse(argv).is_err(), "the raw Launcher line is not a ZankaEdit command line");
     }
 
     /// The double-click that launches the app comes before its window: its files are the launch's, and a Quit that came

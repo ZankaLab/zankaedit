@@ -53,7 +53,7 @@ impl FilmcraftApp {
         if let Some(title) = &self.holds.title_override {
             return title.clone();
         }
-        // With no project open the window is the app's (FilmCraft Nightly in the nightly build).
+        // With no project open the window is the app's (ZankaEdit Nightly in the nightly build).
         if !self.project_open() {
             return crate::os_window::name().into();
         }
@@ -271,7 +271,7 @@ impl FilmcraftApp {
 }
 
 impl FilmcraftApp {
-    /// The "FilmCraft hit an error" prompt after a caught UI panic, drawn every pass while the
+    /// The "ZankaEdit hit an error" prompt after a caught UI panic, drawn every pass while the
     /// error is open. Save Project runs `file.save` and leaves the prompt open; Continue, Escape
     /// and the close action clear the error.
     ///
@@ -279,7 +279,7 @@ impl FilmcraftApp {
     pub(super) fn error_window(&mut self, ui: &mut egui::Ui) {
         let Some(msg) = self.ui_error.clone() else { return };
         let mut prompt = Prompt::new(
-            tl!("FilmCraft hit an error").to_string(),
+            tl!("ZankaEdit hit an error").to_string(),
             tl!("Something went wrong while drawing the window. Your project is still open; save it to be safe.").to_string(),
         )
         .paragraph(msg)

@@ -2,7 +2,7 @@
 //! sections of the Edit tab, and the Export As Motion Graphics Template, Install Motion Graphics
 //! Template and Replace Fonts in Projects dialogs (M10.7).
 //!
-//! The library lists the built-in templates (original FilmCraft designs) and the user's
+//! The library lists the built-in templates (original ZankaEdit designs) and the user's
 //! `.fcgt` templates with thumbnails rendered by the engine, a search field and a category
 //! filter. Click selects, double-click (or Apply) places the template at the playhead, dragging a
 //! card onto the timeline places it there. Everything runs engine commands

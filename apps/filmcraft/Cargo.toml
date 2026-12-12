@@ -1,11 +1,16 @@
 [package]
 name = "filmcraft"
-description = "FilmCraft desktop app"
+description = "ZankaEdit desktop app (a fork of FilmCraft)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-default-run = "filmcraft"
+default-run = "zankaedit"
 build = "build.rs"
+
+# The crate keeps its upstream name so merges from FilmCraft stay simple; the program is zankaedit.exe.
+[[bin]]
+name = "zankaedit"
+path = "src/main.rs"
 
 [lints]
 workspace = true

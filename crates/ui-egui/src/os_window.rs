@@ -1,4 +1,4 @@
-//! The app id every FilmCraft OS window carries — the main window, and any extra window built
+//! The app id every ZankaEdit OS window carries — the main window, and any extra window built
 //! with [`builder`] — plus the immutable launch identity the desktop selects before any UI
 //! service exists. Without an app id Wayland compositors' window rules and docks have nothing to
 //! match, and a Nightly window would be indistinguishable from stable.
@@ -53,8 +53,8 @@ pub fn app_id() -> &'static str {
 
 pub const fn name_for(identity: LaunchIdentity) -> &'static str {
     match identity {
-        LaunchIdentity::Stable => "FilmCraft",
-        LaunchIdentity::NightlyV1 => "FilmCraft Nightly",
+        LaunchIdentity::Stable => "ZankaEdit",
+        LaunchIdentity::NightlyV1 => "ZankaEdit Nightly",
     }
 }
 

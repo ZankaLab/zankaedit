@@ -41,7 +41,7 @@ impl FilmcraftApp {
             other => other.to_string(),
         };
         // The canvas's number keys (`toolOpacity.opacity_<digit>`, registered by the framework on the digits) set a
-        // tool's opacity; FilmCraft's tools have none, so a bare digit is the engine's own number-key command: pick
+        // tool's opacity; ZankaEdit's tools have none, so a bare digit is the engine's own number-key command: pick
         // camera N (multicam.selectCameraN).
         let id = match id.strip_prefix("toolOpacity.opacity_").and_then(digit_of) {
             Some(n) if (1..=9).contains(&n) && fired.source == FireSource::Key => format!("multicam.selectCamera{n}"),
@@ -65,7 +65,7 @@ impl FilmcraftApp {
     /// The rules of a key press. Returns true when the press is consumed here and the command must not run.
     fn apply_key_rules(&mut self, ctx: &egui::Context, id: &str, phase: FirePhase, params: &mut Value) -> bool {
         match phase {
-            // No FilmCraft command is momentary: the release of a key runs nothing.
+            // No ZankaEdit command is momentary: the release of a key runs nothing.
             FirePhase::Release => return true,
             // Transport commands start, stop or toggle playback, so the OS repeats of a held Space would flip
             // Play/Stop many times a second; they run once per press. Stepping, nudging and the rest keep repeating.

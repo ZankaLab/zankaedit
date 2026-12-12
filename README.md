@@ -1,3 +1,15 @@
+# ZankaEdit
+
+<img src="assets/app-icon/hicolor/128x128/apps/ai.storyteller.filmcraft.png" width="96" alt="ZankaEdit icon">
+
+**ZankaEdit** is the video editor of **ZankaStudios**. It is a fork of [FilmCraft](https://github.com/storytold/filmcraft) by the ArtCraft Team (MIT OR Apache-2.0), with its own name, icon and branding. ZankaStudios is not affiliated with ArtCraft. See [NOTICE](NOTICE) for what changed.
+
+Build: `cargo run --release -p filmcraft` (the program is `zankaedit.exe`). Upstream updates: `git fetch upstream && git merge upstream/main`.
+
+The upstream README follows.
+
+---
+
 <p align="center">
   <a href="https://getartcraft.com/">
     <picture>

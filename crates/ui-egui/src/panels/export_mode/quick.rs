@@ -149,7 +149,7 @@ pub fn quick_export(app: &mut FilmcraftApp, ui: &mut egui::Ui, opener: &egui::Re
             .max_rows(QUICK_PRESET_ROWS)
             .show_items(ui, &rows, &mut |_, cx| {
                 let name = &presets[cx.at];
-                // Options of a picker: the chosen preset takes FilmCraft's chosen-option fill, production's accent row.
+                // Options of a picker: the chosen preset takes ZankaEdit's chosen-option fill, production's accent row.
                 ListRow::new(crate::i18n::t(name).to_owned()).option().automation_key(format!("quickExport.preset.{name}"))
             });
         for event in out.events {
