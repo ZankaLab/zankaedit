@@ -285,11 +285,14 @@ fn hex(c: [u8; 4]) -> String {
     format!("#{:02x}{:02x}{:02x}{:02x}", c[0], c[1], c[2], c[3])
 }
 
-/// The caption format of a file, if it is one (extension `.srt` / `.vtt` / `.scc` / `.mcc` /
-/// `.stl` / `.ttml` / `.dfxp` / `.xml`, confirmed by content).
+/// The extensions `File ▸ Import` and `File ▸ Import ▸ Captions…` take as caption files.
+pub const EXTENSIONS: [&str; 11] = ["srt", "vtt", "webvtt", "scc", "mcc", "stl", "ttml", "dfxp", "xml", "ass", "ssa"];
+
+/// The caption format of a file, if it is one (an extension in [`EXTENSIONS`], confirmed by
+/// content).
 pub fn detect(path: &str, bytes: &[u8]) -> Option<Format> {
     let ext = std::path::Path::new(path).extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase);
-    if !matches!(ext.as_deref(), Some("srt" | "vtt" | "scc" | "webvtt" | "mcc" | "stl" | "ttml" | "dfxp" | "xml")) {
+    if !ext.as_deref().is_some_and(|e| EXTENSIONS.contains(&e)) {
         return None;
     }
     filmcraft_captions::detect(bytes, ext.as_deref())
@@ -322,6 +325,11 @@ pub fn import(s: &mut Session, path: &str, bytes: &[u8], format: Format, name: O
     {
         let start = filmcraft_time::format_timecode_frames(q.start_timecode, rate, q.settings.drop_frame);
         doc.warnings.push(format!("the file's time codes start before the sequence's start timecode {start}, so they count from 00:00:00:00"));
+    }
+    if format == Format::Ass {
+        // The reader keeps text, line breaks, italic, bold, underline and the speaker; a caption
+        // track draws every caption in its one track style.
+        doc.warnings.push("the file's styles, colours, fonts, positions and effects were not kept: the captions use the track's style".into());
     }
     doc.snap_to_frames(filmcraft_captions::FrameRate { num: rate.num, den: rate.den });
     let n = doc.cues.len();

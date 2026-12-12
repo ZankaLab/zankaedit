@@ -1,6 +1,6 @@
 //! FilmCraft captions.
 //!
-//! - **Files:** SubRip, WebVTT, Scenarist SCC, MacCaption MCC, EBU STL and TTML / DFXP come from
+//! - **Files:** SubRip, WebVTT, Scenarist SCC, MacCaption MCC, EBU STL, TTML / DFXP and ASS / SSA come from
 //!   [`craft_captions`] in craft-libs, re-exported here (`filmcraft_captions::srt`, [`parse`],
 //!   [`write`], [`Document`] and the rest). Format fixes go there.
 //! - **Model:** [`track_from_document`] / [`document_from_track`] convert to and from the project's

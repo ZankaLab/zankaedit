@@ -123,7 +123,8 @@ impl FilmcraftApp {
                     .chain(filmcraft_media::AUDIO_EXTENSIONS)
                     .chain(filmcraft_media::STILL_EXTENSIONS)
                     .chain(&filmcraft_engine::interchange::EXTENSIONS)
-                    .chain(&["srt", "vtt", "scc", "prfpset", "fcproj"])
+                    .chain(&filmcraft_engine::captions::EXTENSIONS)
+                    .chain(&["prfpset", "fcproj"])
                     .copied()
                     .collect();
                 let bin = params.get("bin").cloned();
@@ -182,7 +183,7 @@ impl FilmcraftApp {
                 self.pick(request, |app, picked| run_on_first(app, &picked, "graphics.newFromFile"))
             }
             "captions.import" => {
-                let request = PickRequest::open("captions").filter(tl!("Captions"), &["srt", "vtt", "scc", "mcc", "stl", "ttml", "dfxp", "xml"]);
+                let request = PickRequest::open("captions").filter(tl!("Captions"), &filmcraft_engine::captions::EXTENSIONS);
                 self.pick(request, |app, picked| {
                     if let Some(path) = picked_paths(&picked).into_iter().next() {
                         let r = panels::caption_import::import(app, &path);
