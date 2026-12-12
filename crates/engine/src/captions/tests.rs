@@ -708,3 +708,37 @@ fn caption_sidecar_reports_what_the_file_could_not_hold() {
     let v = export(&mut s, "srt");
     assert_eq!(v["captionSidecar"]["warnings"], json!([]), "SubRip holds the text as it is: {v}");
 }
+
+/// `File ▸ Import` takes `.ass` and `.ssa` files as caption files: the dialogue lands on a new
+/// caption track with its speaker and italics, and the warnings say the file's own styling was
+/// not kept.
+#[test]
+fn file_import_takes_ass_and_ssa_and_warns_that_their_styling_is_dropped() {
+    let dir = std::env::temp_dir().join(format!("fc-cap-ass-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let ass = "[Script Info]\nScriptType: v4.00+\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize\nStyle: Sign,Comic,40\n\n\
+               [Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n\
+               Dialogue: 0,0:00:01.00,0:00:02.50,Sign,Ann,0,0,0,,{\\c&H0000FF&\\pos(10,20)}Hello, {\\i1}there{\\i0}\n\
+               Comment: 0,0:00:03.00,0:00:04.00,Sign,,0,0,0,,not shown\n";
+    let ssa = "[Script Info]\nScriptType: v4.00\n\n[V4 Styles]\nFormat: Name, Fontname\nStyle: Default,Arial\n\n\
+               [Events]\nFormat: Marked, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n\
+               Dialogue: Marked=0,0:00:01.00,0:00:02.00,Default,,0,0,0,,First\\NSecond\n";
+    for (name, text) in [("song.ass", ass), ("old.ssa", ssa)] {
+        let path = dir.join(name);
+        std::fs::write(&path, text).unwrap();
+        let mut s = demo();
+        let tracks_before = s.active_sequence().unwrap().caption_tracks.len();
+        let r = s.execute("file.import", json!({"paths": [path.to_string_lossy()]})).unwrap();
+        assert_eq!(r["documents"][0]["captions"], 1, "{name}: {r}");
+        assert!(r["documents"][0]["warnings"].to_string().contains("track's style"), "{name}: {r}");
+        let q = s.active_sequence().unwrap();
+        assert!(q.caption_tracks.len() > tracks_before, "{name}: a new caption track");
+        let caption = &q.caption_tracks[0].captions[0];
+        if name.ends_with(".ass") {
+            assert_eq!(caption.text, "Hello, <i>there</i>", "override tags other than italic are gone");
+            assert_eq!(caption.speaker.as_deref(), Some("Ann"));
+        } else {
+            assert_eq!(caption.text, "First\nSecond");
+        }
+    }
+}

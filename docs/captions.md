@@ -25,6 +25,7 @@ version 2; version 1 projects open with no caption tracks).
 | SubRip `.srt` | ✓ | ✓ | Forgiving reader (BOM, UTF-16, Windows-1252, CRLF, missing indexes, `,`/`.` ms, missing hours). |
 | WebVTT `.vtt` | ✓ | ✓ | Keeps cue ids, cue settings, `<v Speaker>`, STYLE/REGION/NOTE blocks. `line:N%` and `align:` are honoured when drawing. |
 | Scenarist SCC `.scc` | ✓ | ✓ | CEA-608 at 29.97 fps. Reads pop-on, roll-up and paint-on; writes pop-on with drop-frame (default) or non-drop timecode. SCC and MCC time codes (export and caption sidecars) count from the sequence's start timecode with its label kept (01:00:00:00 at 25 fps is 01:00:00;00), and import counts them back from it when the file starts at or after it. |
+| Advanced SubStation Alpha `.ass` / SubStation Alpha `.ssa` | ✓ | | The `[Events]` dialogue: text, line breaks, italic, bold, underline and the `Name` field as the speaker. The file's styles, colours, fonts, positions, karaoke and effects are not kept (captions take the track's style) and vector drawings are skipped; `captions.import`'s `warnings` says so. Lines that overlap are cut where the next one starts. |
 
 `File ▸ Import` (or dropping a file) recognises caption files by extension and content and adds a
 new caption track to the open sequence (a sequence is created when none is open). Cue times are
