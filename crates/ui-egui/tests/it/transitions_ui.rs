@@ -27,7 +27,7 @@ impl Driver {
     fn demo() -> Self {
         let session = demo_session();
         let (tx, rx) = channel();
-        let app = FilmcraftApp::new(session, &egui::Context::default()).with_control(rx);
+        let app = crate::support::english(FilmcraftApp::new(session, &egui::Context::default()).with_control(rx));
         let snapshots = std::env::var_os("FILMCRAFT_UI_SNAPSHOT_DIR").map(std::path::PathBuf::from);
         // 60 fps steps, so a double-click's two clicks fall within egui's double-click time
         let mut b = crate::support::harness().with_size(egui::vec2(1600.0, 980.0)).with_step_dt(1.0 / 60.0).with_max_steps(10_000);

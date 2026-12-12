@@ -26,7 +26,7 @@ impl Driver {
         let services = HostServices { files: files.clone(), ..HostServices::headless() };
         let harness = builder().build_eframe(move |cc| {
             install_headless_with(&cc.egui_ctx, Arc::new(NoWindows), services);
-            FilmcraftApp::new(session, &cc.egui_ctx).with_control(rx)
+            crate::support::english(FilmcraftApp::new(session, &cc.egui_ctx).with_control(rx))
         });
         start(Driver { harness, tx, files })
     }
@@ -575,7 +575,7 @@ fn a_pick_through_the_native_file_service_is_answered() {
         let (service, panels) =
             craft::dialogs::service::FileService::scripted(craft::host::Wake::new(move || ctx.request_repaint()), [craft::dialogs::Answer::Paths(vec![wav()])]);
         install_headless_with(&cc.egui_ctx, Arc::new(NoWindows), HostServices { files: Arc::new(service), ..HostServices::headless() });
-        FilmcraftApp::new(session, &cc.egui_ctx).with_control(rx).with_file_panels(panels)
+        crate::support::english(FilmcraftApp::new(session, &cc.egui_ctx).with_control(rx).with_file_panels(panels))
     });
     let mut d: PanelsDriver = start(PanelsDriver { harness, tx });
     let before = d.app().session.project.items.len();

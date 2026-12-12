@@ -75,21 +75,32 @@ pub fn with_shots(b: HarnessBuilder<FilmcraftApp>) -> HarnessBuilder<FilmcraftAp
     if shots_dir().is_some() { b.wgpu().with_pixels_per_point(1.0) } else { b }
 }
 
-/// Build the harness around `app`, with the headless framework (theme, fonts) installed.
+/// `app` drawing in English when its session is left on the system language (the default), whatever the host's
+/// language is: the tests find menu rows and controls by their English labels, so on a host set to another
+/// language they found none. A test that picks a language keeps it.
+pub fn english(mut app: FilmcraftApp) -> FilmcraftApp {
+    if app.session.prefs.general.interface_language == "system" {
+        app.session.prefs.general.interface_language = "en".to_owned();
+    }
+    app
+}
+
+/// Build the harness around `app` (in English, [`english`]), with the headless framework (theme, fonts) installed.
 pub fn build(b: HarnessBuilder<FilmcraftApp>, app: FilmcraftApp) -> AppHarness {
+    let app = english(app);
     b.build_eframe(move |cc| {
         filmcraft_ui_egui::framework::install_headless(&cc.egui_ctx);
         app
     })
 }
 
-/// The app on `session`, listening on a control channel; returns the harness and the sender.
+/// The app on `session` (in English, [`english`]), listening on a control channel; returns the harness and the sender.
 pub fn launch(session: Session, b: HarnessBuilder<FilmcraftApp>) -> (AppHarness, Sender<ControlRequest>) {
     let (tx, rx) = channel();
     // built on the harness's own context: what the app keeps of it (the theme store's repaint) wakes this harness
     let harness = b.build_eframe(move |cc| {
         filmcraft_ui_egui::framework::install_headless(&cc.egui_ctx);
-        FilmcraftApp::new(session, &cc.egui_ctx).with_control(rx)
+        english(FilmcraftApp::new(session, &cc.egui_ctx).with_control(rx))
     });
     (harness, tx)
 }

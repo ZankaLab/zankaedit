@@ -33,7 +33,7 @@ impl Driver {
         let files = Arc::new(ScriptedFiles::held());
         let installed = files.clone();
         let (tx, rx) = channel();
-        let app = FilmcraftApp::new(session, &egui::Context::default()).with_control(rx);
+        let app = crate::support::english(FilmcraftApp::new(session, &egui::Context::default()).with_control(rx));
         let harness = with_snapshots(builder()).build_eframe(move |cc| {
             let mut services = filmcraft_ui_egui::framework::HostServices::headless();
             services.files = installed;
