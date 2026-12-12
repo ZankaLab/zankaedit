@@ -78,7 +78,7 @@ fn transcript_toolbar_removes_pauses() {
     let before = gap(&mut d);
     assert!(before > 2.0, "the fixture starts with a long gap: {before}");
     assert!(d.ids("text.transcript.removePauses").iter().any(|id| id == "text.transcript.removePauses"), "the toolbar offers Remove Pauses");
-    let _ = d.harness.get_by_role_and_label(egui::accesskit::Role::Button, "Remove Pauses");
+    let _ = d.harness.get_by_role_and_label(egui::accesskit::Role::Button, filmcraft_ui_egui::i18n::t("Remove Pauses"));
     d.ok("ui.click", json!({"id": "text.transcript.removePauses"}));
     d.frames(3);
     assert_eq!(gap(&mut d), before, "the review cuts nothing yet");

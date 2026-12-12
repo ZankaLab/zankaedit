@@ -595,7 +595,10 @@ fn the_menus_follow_the_mode_tabs_and_the_title_sits_between_them_and_the_end() 
         .map(|node| node.rect())
         .min_by(|a, b| a.width().total_cmp(&b.width()))
         .unwrap_or_else(|| panic!("the title {shown} shows apart from the bar"));
-    assert!(title.left() >= help.right() && title.right() <= trailing.left(), "the title {title:?} lies between Help {help:?} and the workspace name {trailing:?}");
+    assert!(
+        title.left() >= help.right() && title.right() <= trailing.left(),
+        "the title {title:?} lies between Help {help:?} and the workspace name {trailing:?}"
+    );
 }
 
 /// Undo and Copy invoked as menu commands while a text field has the keyboard (the Project search) go to the field,
