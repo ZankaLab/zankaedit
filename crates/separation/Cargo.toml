@@ -1,0 +1,24 @@
+[package]
+name = "filmcraft-separation"
+description = "FilmCraft voice and music separation: Open-Unmix UMX-HQ (vocals) on candle, its pinned weights and a restricted reader for legacy PyTorch checkpoints"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+# Running the separation model on the CPU via candle (pure Rust). Off by default and in wasm builds.
+umx = ["dep:candle-core"]
+
+[dependencies]
+filmcraft-audio-dsp = { workspace = true }
+thiserror = { workspace = true }
+candle-core = { version = "0.11.1", default-features = false, optional = true }
+
+[[example]]
+name = "separate"
+required-features = ["umx"]

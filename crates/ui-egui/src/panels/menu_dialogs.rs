@@ -23,6 +23,7 @@ pub(crate) fn meta(command: &str) -> Option<(&'static str, &'static str, &'stati
         "clip.updateMetadata" => (tl!("Update Metadata"), "updateMetadata", tl!("OK")),
         "clip.automateToSequence" => (tl!("Automate To Sequence"), "automate", tl!("OK")),
         "clip.sceneEditDetection" => (tl!("Scene Edit Detection"), "sceneDetect", tl!("Analyze")),
+        "clip.separateVoice" => (tl!("Separate Voice and Music"), "separateVoice", tl!("Separate")),
         "sequence.normalizeMixTrack" => (tl!("Normalize Mix Track"), "normalizeMix", tl!("OK")),
         "sequence.simplify" => (tl!("Simplify Sequence"), "simplify", tl!("Simplify")),
         "sequence.transcribe" => (tl!("Transcribe Sequence"), "transcribe", tl!("Transcribe")),
@@ -46,6 +47,7 @@ fn dialog_command(id: &str) -> Option<&'static str> {
         "clip.updateMetadata" => "clip.updateMetadata",
         "clip.automateToSequence" => "clip.automateToSequence",
         "clip.sceneEditDetection" => "clip.sceneEditDetection",
+        "clip.separateVoice" => "clip.separateVoice",
         "sequence.normalizeMixTrack" => "sequence.normalizeMixTrack",
         "sequence.simplify" => "sequence.simplify",
         "sequence.transcribe" => "sequence.transcribe",
@@ -166,6 +168,7 @@ fn defaults(app: &mut FilmcraftApp, cmd: &str, bin: Option<Option<u64>>) -> Resu
             json!({"sequence":s.state.active_sequence.and_then(|q| s.project.item(q)).map(|i| i.name.clone()).unwrap_or_default()}),
         ),
         "clip.sceneEditDetection" => (json!({"applyCuts":true,"createSubclips":false,"generateMarkers":false,"sensitivity":50.0}), Value::Null),
+        "clip.separateVoice" => (json!({"keep":"both"}), s.execute("audio.voiceSeparationModel", json!({})).map_err(|e| e.to_string())?),
         "sequence.normalizeMixTrack" => (json!({"db":0.0}), Value::Null),
         "sequence.simplify" => (
             json!({"name":s.state.active_sequence.and_then(|q| s.project.item(q)).map(|i| tlf!("{name} (Simplified)", name=i.name)).unwrap_or_default(),"removeDisabled":true,"removeEmptyTracks":true,"closeGaps":false,"moveClipsDown":false,"removeVideoEffects":false,"removeAudioEffects":false,"removeText":false,"keep":"both"}),
@@ -386,6 +389,34 @@ fn params_for(cmd: &str, info: &Value, fields: &DialogFields) -> Vec<Param> {
             check("generateMarkers", tl!("Create a clip marker at each detected cut point")),
             Param::new("sensitivity", tl!("Sensitivity"), ParamKind::range(0.0, 100.0, 50.0, SliderScale::Linear)),
         ],
+        "clip.separateVoice" => {
+            let mut rows = vec![
+                choice(
+                    "keep",
+                    tl!("Keep"),
+                    &[
+                        ("both", tl!("Voice and music")),
+                        ("voice", tl!("Only the voice (remove the music)")),
+                        ("music", tl!("Only the music (remove the voice)")),
+                    ],
+                    false,
+                ),
+                Param::content_line("where", tl!("The parts are added on free audio tracks at the clip's position, and the original audio clip is disabled.")),
+                Param::content_line("local", tl!("The audio is separated on this computer; it is not sent anywhere.")),
+            ];
+            if info["installed"] != true {
+                rows.push(Param::content_line(
+                    "download",
+                    tlf!(
+                        "The first separation downloads the voice separation model ({size}, licence: {license}) from {source}.",
+                        size = crate::panels::settings::mb(info["size"].as_u64().unwrap_or(0)),
+                        license = info["license"].as_str().unwrap_or_default(),
+                        source = info["source"].as_str().unwrap_or_default()
+                    ),
+                ));
+            }
+            rows
+        }
         "sequence.normalizeMixTrack" => {
             vec![Param::number("db", tl!("Normalize Mix Track to"), 0.0, 1.0, 1).bounds(Some(-96.0), Some(24.0)).unit(UnitKind::Decibels)]
         }
@@ -475,6 +506,9 @@ fn run(app: &mut FilmcraftApp, command: &str, mut p: Value) -> Result<Option<Str
         m.remove("temperature");
         m.remove("tint");
     }
+    if command == "clip.separateVoice" {
+        p["download"] = json!(true);
+    }
     let result = app.session.execute(command, p).map_err(|e| e.to_string())?;
     if command == "edit.find" {
         return Ok(Some(tlf!("Match {n} of {total}", n = result["index"].as_u64().unwrap_or(0) + 1, total = result["matches"].as_u64().unwrap_or(0))));
@@ -484,6 +518,9 @@ fn run(app: &mut FilmcraftApp, command: &str, mut p: Value) -> Result<Option<Str
     }
     if command == "clip.sceneEditDetection" {
         app.ui.status = tl!("Scene Edit Detection: analysing in the background (see Progress)").into();
+    }
+    if command == "clip.separateVoice" {
+        app.ui.status = tl!("Separating voice and music in the background (see Progress)").into();
     }
     Ok(None)
 }

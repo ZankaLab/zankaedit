@@ -14,9 +14,11 @@ path = "src/main.rs"
 
 [features]
 # Speech-to-text is on in release builds, as in the desktop app (G19).
-default = ["whisper"]
+default = ["whisper", "voice-separation"]
 # Speech-to-text (Text panel ▸ Transcribe) with Whisper on the CPU, and model downloads.
 whisper = ["filmcraft-engine/whisper", "filmcraft-engine/speech-download"]
+# Separate Voice and Music (Open-Unmix UMX-HQ on the CPU; the 35.6 MB model is downloaded on first use).
+voice-separation = ["filmcraft-engine/voice-separation"]
 
 [dependencies]
 filmcraft-engine = { workspace = true }

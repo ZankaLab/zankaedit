@@ -185,6 +185,7 @@ SHA-256 (craft-asr's `transcribe::models` in craft-libs, `docs/transcripts.md`).
 | Asset | Author | Source | Licence |
 |---|---|---|---|
 | Whisper tiny / base / small speech-recognition weights (`model.safetensors`, `config.json`, `generation_config.json`, `tokenizer.json`) | OpenAI | `https://huggingface.co/openai/whisper-{tiny,base,small}` (revisions `169d4a43…`, `e37978b9…`, `973afd24…`); weights released with `https://github.com/openai/whisper` | MIT (weights and code, github.com/openai/whisper); the Hugging Face conversion is labelled Apache-2.0 |
+| Open-Unmix UMX-HQ vocals separation weights (`vocals-b62c91ce.pth`, 34 MB; `crates/separation/src/catalog.rs`, `docs/voice-separation.md`) | Fabian-Robert Stöter, Antoine Liutkus | `https://zenodo.org/records/3370489` (version 1.0.1, 2019-08-14), SHA-256 `b62c91ce…9d083` | MIT (declared on the Zenodo record) |
 
 ## Suite icon catalog
 

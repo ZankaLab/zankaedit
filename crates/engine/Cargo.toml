@@ -17,6 +17,8 @@ whisper = ["craft-asr/candle"]
 speech-download = ["craft-asr/download"]
 # Natural voices for Text to Speech: Kokoro-82M on candle (CPU) and their download.
 neural-voices = ["filmcraft-tts/kokoro", "filmcraft-tts/download", "speech-download"]
+# Separate Voice and Music: the Open-Unmix UMX-HQ vocals model on candle (CPU) and its download.
+voice-separation = ["filmcraft-separation/umx", "filmcraft-tts/download"]
 
 [dependencies]
 # `control`: the agent settings saved in the preferences (`integrations`); no UI and no network, every target.
@@ -40,6 +42,7 @@ filmcraft-interchange = { workspace = true }
 filmcraft-captions = { workspace = true }
 craft-asr = { workspace = true }
 filmcraft-tts = { workspace = true }
+filmcraft-separation = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
