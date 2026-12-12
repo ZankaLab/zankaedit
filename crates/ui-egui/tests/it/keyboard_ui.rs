@@ -17,7 +17,7 @@ impl Driver {
     fn new() -> Self {
         let s = demo_session();
         let (tx, rx) = channel();
-        let app = FilmcraftApp::new(s, &egui::Context::default()).with_control(rx);
+        let app = crate::support::english(FilmcraftApp::new(s, &egui::Context::default()).with_control(rx));
         let harness = build(builder(), app);
         start(Driver { harness, tx })
     }
@@ -37,7 +37,7 @@ impl Driver {
         let services = HostServices { files: std::sync::Arc::new(ScriptedFiles::held()), ..HostServices::headless() };
         let harness = builder().build_eframe(move |cc| {
             install_headless_with(&cc.egui_ctx, std::sync::Arc::new(NoWindows), services);
-            FilmcraftApp::new(s, &cc.egui_ctx).with_control(rx)
+            crate::support::english(FilmcraftApp::new(s, &cc.egui_ctx).with_control(rx))
         });
         start(Driver { harness, tx })
     }

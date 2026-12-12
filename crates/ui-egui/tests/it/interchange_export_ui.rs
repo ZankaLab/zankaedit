@@ -23,7 +23,7 @@ impl Driver {
 
     fn with_files(session: Session, save_to: std::path::PathBuf, files: ScriptedFiles) -> Self {
         let (tx, rx) = channel();
-        let app = FilmcraftApp::new(session, &egui::Context::default()).with_control(rx);
+        let app = crate::support::english(FilmcraftApp::new(session, &egui::Context::default()).with_control(rx));
         let files = Arc::new(files);
         let host_files = files.clone();
         let harness = builder().build_eframe(move |cc| {

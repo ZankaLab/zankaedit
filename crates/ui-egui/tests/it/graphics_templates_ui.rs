@@ -21,7 +21,7 @@ impl Driver {
         std::fs::create_dir_all(&dir).unwrap();
         session.prefs_path = Some(dir.join("prefs.json"));
         let (tx, rx) = std::sync::mpsc::channel();
-        let app = filmcraft_ui_egui::FilmcraftApp::new(session, &egui::Context::default()).with_control(rx);
+        let app = crate::support::english(filmcraft_ui_egui::FilmcraftApp::new(session, &egui::Context::default()).with_control(rx));
         let files = std::sync::Arc::new(craft::host::ScriptedFiles::held());
         let host_files = files.clone();
         let harness = with_shots(builder()).build_eframe(move |cc| {
