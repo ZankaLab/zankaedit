@@ -354,6 +354,32 @@ pub(super) fn paint(app: &FilmcraftApp, cx: &ContentPainterCx<'_>, face: &ClipFa
                 cx.data_shapes([Shape::rect_filled(Rect::from_min_max(pos2(x0, body.max.y - tokens.stroke.heavy), pos2(x1, body.max.y)), 0.0, col)]);
             }
         }
+        // The transcript's cut review: the stretches applying it removes are shaded and hatched (not colour alone),
+        // and those it would leave (unmarked items) are outlined, on every clip they cross.
+        if previewed.is_none()
+            && let Some(axis) = &axis
+            && let Some(review) = filmcraft_engine::transcript::review(&app.session)
+        {
+            use craft::theme::Opacity;
+            let bad = tokens.color.status.bad.solid;
+            let (shade, edge) = (sx.color(bad.faded(Opacity::SELECTION_OVER)).egui(), sx.color(bad).egui());
+            for c in &review.items {
+                let (a, b) = (c.cut.start.max(info.range.start), c.cut.end().min(info.range.end()));
+                if b <= a {
+                    continue;
+                }
+                let r = Rect::from_min_max(pos2(axis.x_of(a), body.min.y), pos2(axis.x_of(b), body.max.y)).intersect(body).intersect(visible);
+                if r.width() <= 0.0 {
+                    continue;
+                }
+                if c.marked {
+                    cx.data_shapes([Shape::rect_filled(r, 0.0, shade)]);
+                    paint_hatch(&cx.painter, r);
+                } else {
+                    cx.data_shapes([Shape::rect_stroke(r, 0.0, Stroke::new(tokens.stroke.medium, edge), egui::StrokeKind::Inside)]);
+                }
+            }
+        }
     });
 }
 

@@ -3,7 +3,7 @@
 use std::ops::Range;
 use std::sync::{Arc, Weak};
 
-use filmcraft_edit::transcript::{SeqWord, paragraphs, search};
+use filmcraft_edit::transcript::{CutItem, SeqWord, paragraphs, pause_items, search};
 use filmcraft_engine::Session;
 use filmcraft_project::{ItemId, Project};
 use filmcraft_time::Tick;
@@ -12,7 +12,12 @@ use filmcraft_time::Tick;
 pub(crate) struct Content {
     pub words: Vec<SeqWord>,
     pub paragraphs: Vec<Range<usize>>,
+    /// The pauses the transcript shows as items: those as long as `transcript.removePauses` removes by default.
+    pub pauses: Vec<CutItem>,
 }
+
+/// The shortest pause the transcript shows, `transcript.removePauses`'s default `minSeconds`.
+pub(crate) const SHOWN_PAUSE_SECONDS: f64 = 1.0;
 
 #[derive(Default)]
 pub(crate) struct TranscriptCache {
@@ -31,7 +36,9 @@ impl TranscriptCache {
         if !self.project.ptr_eq(&project) || self.view != view {
             let words = filmcraft_engine::transcript::sequence_words(session);
             let paragraphs = paragraphs(&words, Tick::from_seconds_f64(1.5));
-            self.content = Arc::new(Content { words, paragraphs });
+            let shown = Tick::from_seconds_f64(SHOWN_PAUSE_SECONDS);
+            let pauses = pause_items(&words, shown, Tick::from_seconds_f64(0.15), session.sequence_rate());
+            self.content = Arc::new(Content { words, paragraphs, pauses });
             self.project = project;
             self.view = view;
             self.query = None;
