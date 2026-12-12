@@ -3927,6 +3927,7 @@ dependencies = [
  "filmcraft-project",
  "filmcraft-render",
  "filmcraft-scopes",
+ "filmcraft-separation",
  "filmcraft-testkit",
  "filmcraft-text",
  "filmcraft-time",
@@ -4191,6 +4192,15 @@ dependencies = [
  "filmcraft-color",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "filmcraft-separation"
+version = "0.21.1"
+dependencies = [
+ "candle-core",
+ "filmcraft-audio-dsp",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

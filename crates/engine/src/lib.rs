@@ -75,6 +75,7 @@ pub mod transcript;
 pub mod transcript_cache;
 pub mod transcript_long;
 pub mod trim;
+pub mod voice_separation;
 pub mod voiceover;
 
 use std::sync::Arc;
@@ -641,6 +642,8 @@ pub struct Session {
     pub scene_jobs: Vec<scene_detect::PendingScene>,
     /// Warp Stabilizer analyses still running (the effect's Stabilize button).
     pub stabilizer_jobs: Vec<stabilizer::PendingStabilizer>,
+    /// Separate Voice and Music jobs whose files are added to the project when they finish.
+    pub separation_jobs: Vec<voice_separation::PendingSeparation>,
     /// Reads of files the pool opens anew that land when their job finishes
     /// ([`Session::read_anew`]).
     pub(crate) pending_reads: Vec<media_watch::PendingReads>,
@@ -803,6 +806,7 @@ impl Session {
             mask_jobs: Vec::new(),
             scene_jobs: Vec::new(),
             stabilizer_jobs: Vec::new(),
+            separation_jobs: Vec::new(),
             pending_reads: Vec::new(),
             presets: Default::default(),
             caption_style_presets: Default::default(),
@@ -910,6 +914,7 @@ impl Session {
         masks::poll(self);
         scene_detect::poll(self);
         stabilizer::poll(self);
+        voice_separation::poll(self);
         self.poll_reads();
         export_tools::pump_queue(self, false);
         panels::log_jobs(self);
