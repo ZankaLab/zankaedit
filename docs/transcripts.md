@@ -69,8 +69,10 @@ the control channel and MCP agents can do the same.
 
 ## Reviewing cuts
 
-Pauses of at least 1 s show in the transcript as items with their length ("Pause 2.3 s") between
-the words. **Remove Filler Words** and **Remove Pauses**, from the Transcript tab's strip, a menu or
+Pauses of at least the strip's **Shortest pause** (1 s by default, kept between sessions) show in
+the transcript as items with their length ("Pause 2.3 s") between the words. Remove Pauses from the
+strip or a menu reviews the pauses of that length; changing it during a review finds the pauses
+again and keeps the filler words' marks. **Remove Filler Words** and **Remove Pauses**, from the Transcript tab's strip, a menu or
 `ui.click`, first open a **cut review** (the commands with `preview: true`); from `engine.execute`
 they cut at once unless `preview` is passed. Previewing pauses keeps the fillers already in the
 review and the other way round, so both can be reviewed and removed together.
@@ -82,6 +84,11 @@ unmarks it; the review strip says how many items are marked and how long they re
 when a mark changes), and offers Remove marked, Mark all, Unmark all, Mark suggestions and Cancel
 review. **Remove marked** (`transcript.applyCuts`) ripple-deletes the marked stretches on every
 unlocked track, captions included, in one undo step.
+
+**List cuts** in the review strip lists every item as a check box ("Pause 2.2 s at 00:00:01:10",
+"Suggested “um” at …"), checked while it is marked; checking or unchecking it marks or unmarks the
+item. The check boxes carry the marks for screen readers and keyboard use, since the strike and the
+underline in the text are drawn only.
 
 The review is session state, not saved with the project. It belongs to the sequence and the
 project revision it was found in: any edit (an undo too) ends it, because its word indices are
@@ -203,11 +210,11 @@ Apple-silicon laptop CPU).
 
 ## Limits
 
-- The transcript shows pauses of 1 s or more; a review made with another `minSeconds` shows its
-  own pauses. The Transcript tab has no field for the threshold yet.
-- The struck-through and underlined states of review items are drawn, but the word list's
-  accessibility nodes don't expose them yet (they name the word); the review strip's summary and
-  its announcement say how many items are marked.
+- A review made from `engine.execute` with another `minSeconds` shows its own pauses, whatever
+  Shortest pause says.
+- In the text, review items name their word without their mark: the word list's accessibility
+  nodes come from craft-libs and have no struck or underlined state. List cuts shows the marks as
+  check boxes.
 - Recognisers rarely write hesitation sounds; Whisper often leaves them out, so filler removal
   finds what the transcript has.
 

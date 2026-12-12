@@ -6,18 +6,15 @@ use std::sync::{Arc, Weak};
 use filmcraft_edit::transcript::{CutItem, SeqWord, paragraphs, pause_items, search};
 use filmcraft_engine::Session;
 use filmcraft_project::{ItemId, Project};
-use filmcraft_time::Tick;
+use filmcraft_time::{FrameRate, Tick};
 
 #[derive(Default)]
 pub(crate) struct Content {
     pub words: Vec<SeqWord>,
     pub paragraphs: Vec<Range<usize>>,
-    /// The pauses the transcript shows as items: those as long as `transcript.removePauses` removes by default.
-    pub pauses: Vec<CutItem>,
+    /// The sequence's frame rate, which pause cuts snap to.
+    pub rate: FrameRate,
 }
-
-/// The shortest pause the transcript shows, `transcript.removePauses`'s default `minSeconds`.
-pub(crate) const SHOWN_PAUSE_SECONDS: f64 = 1.0;
 
 #[derive(Default)]
 pub(crate) struct TranscriptCache {
@@ -27,6 +24,9 @@ pub(crate) struct TranscriptCache {
     content: Arc<Content>,
     query: Option<String>,
     highlights: Arc<Vec<bool>>,
+    /// The shortest pause [`Self::pauses`] was found for.
+    pause_min: Option<f64>,
+    pauses: Arc<Vec<CutItem>>,
 }
 
 impl TranscriptCache {
@@ -36,14 +36,24 @@ impl TranscriptCache {
         if !self.project.ptr_eq(&project) || self.view != view {
             let words = filmcraft_engine::transcript::sequence_words(session);
             let paragraphs = paragraphs(&words, Tick::from_seconds_f64(1.5));
-            let shown = Tick::from_seconds_f64(SHOWN_PAUSE_SECONDS);
-            let pauses = pause_items(&words, shown, Tick::from_seconds_f64(0.15), session.sequence_rate());
-            self.content = Arc::new(Content { words, paragraphs, pauses });
+            self.content = Arc::new(Content { words, paragraphs, rate: session.sequence_rate() });
             self.project = project;
             self.view = view;
             self.query = None;
+            self.pause_min = None;
         }
         self.content.clone()
+    }
+
+    /// The pauses of at least `min_seconds` between the words of the last [`Self::content`], as items with the air
+    /// `transcript.removePauses` keeps by default: what the transcript shows between the words.
+    pub fn pauses(&mut self, min_seconds: f64) -> Arc<Vec<CutItem>> {
+        if self.pause_min != Some(min_seconds) {
+            let min = Tick::from_seconds_f64(min_seconds);
+            self.pauses = Arc::new(pause_items(&self.content.words, min, Tick::from_seconds_f64(0.15), self.content.rate));
+            self.pause_min = Some(min_seconds);
+        }
+        self.pauses.clone()
     }
 
     pub fn highlights(&mut self, query: &str) -> Arc<Vec<bool>> {

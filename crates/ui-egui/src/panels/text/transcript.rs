@@ -1,15 +1,17 @@
 //! Transcript search, selection and editing.
 //!
-//! Pauses of at least [`crate::panels::transcript_cache::SHOWN_PAUSE_SECONDS`] show as items with their length between the words. Remove Filler Words
-//! and Remove Pauses first open a review (`transcript.*` with `preview`): the words and pauses that would go are struck
+//! Pauses of at least the toolbar's Shortest pause (`UiState::transcript_pause_seconds`) show as items with their length
+//! between the words. Remove Filler Words and Remove Pauses first open a review (`transcript.*` with `preview`): the words and pauses that would go are struck
 //! through, suggestions (ambiguous words such as Portuguese "um") are underlined and unmarked, and the timeline shades
 //! the marked stretches. Clicking an item marks or unmarks it (`transcript.markCuts`); the review strip applies the
-//! marked cuts in one undo step (`transcript.applyCuts`) or cancels.
+//! marked cuts in one undo step (`transcript.applyCuts`) or cancels. List cuts shows every item of the review as a check
+//! box, checked while marked: the words' strike and underline are not in the accessibility tree, the check boxes are.
 
 use craft::behavior::IconId;
 use craft::behavior::fit::FitKeep;
 use craft::keymap::CommandRef;
 use craft::ui::bars::{Bar, BarItem, BarItems, BarKind};
+use craft::ui::choice::Checkbox;
 use craft::ui::contract::{Bind, Gap, Lazy, Pad, Politeness, Props as _, Scroll, Show as _, ShowContainer as _, announce};
 use craft::ui::display::{Shade, Text};
 use craft::ui::layout_components::Stack;
@@ -17,7 +19,7 @@ use craft::ui::notices::{NoticeAction, NoticeIcon};
 use craft::ui::primitives::IconSpec;
 use craft::ui::runtime::env::Env as UiEnv;
 use craft::ui::style::{Span, SurfaceKind, TypeRole};
-use craft::ui::text::{RunWord, TextField, WordRange, WordRun, WordState};
+use craft::ui::text::{FieldLook, NumberField, NumberFit, RunWord, TextField, WordRange, WordRun, WordState};
 use filmcraft_edit::transcript::CutKind;
 use filmcraft_time::{TICKS_PER_SECOND, Tick, TimeDisplay, format_time};
 use serde_json::{Value, json};
@@ -59,6 +61,20 @@ fn seconds(t: Tick) -> String {
     format!("{:.1}", t.0 as f64 / TICKS_PER_SECOND as f64)
 }
 
+/// The range the Shortest pause field takes, in seconds.
+const MIN_PAUSE_SECONDS: f64 = 0.2;
+const MAX_PAUSE_SECONDS: f64 = 10.0;
+
+/// What a review item's check box says: what it removes, its kind and where it starts.
+fn cut_label(c: &filmcraft_edit::transcript::CutItem, words: &[filmcraft_edit::transcript::SeqWord], time: &str) -> String {
+    let text = || words.get(c.words.clone()).map(|w| w.iter().map(|w| w.text.as_str()).collect::<Vec<_>>().join(" ")).unwrap_or_default();
+    match c.kind {
+        CutKind::Pause => tlf!("Pause {seconds} s at {time}", seconds = seconds(c.span.duration), time = time),
+        CutKind::Filler => tlf!("Filler word “{text}” at {time}", text = text(), time = time),
+        CutKind::Suggestion => tlf!("Suggested “{text}” at {time}", text = text(), time = time),
+    }
+}
+
 /// What the review strip says: how many items are marked and how long they remove.
 fn review_summary(marked: usize, total: usize, removes: Tick) -> String {
     tlf!("{marked} of {total} marked, {seconds} s to remove", marked = marked, total = total, seconds = seconds(removes))
@@ -76,6 +92,9 @@ pub(crate) fn route(app: &mut FilmcraftApp, id: &str, params: &Value, menu: bool
         params = json!({});
     }
     params["preview"] = json!(true);
+    if id == "transcript.removePauses" && params.get("minSeconds").is_none() {
+        params["minSeconds"] = json!(app.ui.transcript_pause_seconds);
+    }
     let result = app.session.execute(id, params).map_err(|e| e.to_string());
     app.ui.text_tab = "Transcript".into();
     app.show_panel(PanelKind::Text);
@@ -135,7 +154,8 @@ pub(super) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: egui::Rect) 
     // The review of cuts, while nothing has changed since it was found: each item's place in the text and its mark.
     let review = filmcraft_engine::transcript::review(&app.session).cloned();
     let mut marks: std::collections::HashMap<Tok, (usize, bool)> = std::collections::HashMap::new();
-    let mut pause_len: std::collections::BTreeMap<usize, Tick> = content.pauses.iter().map(|p| (p.words.start.saturating_sub(1), p.span.duration)).collect();
+    let shown_pauses = app.transcript_cache.pauses(app.ui.transcript_pause_seconds);
+    let mut pause_len: std::collections::BTreeMap<usize, Tick> = shown_pauses.iter().map(|p| (p.words.start.saturating_sub(1), p.span.duration)).collect();
     if let Some(r) = &review {
         for (ri, c) in r.items.iter().enumerate() {
             if c.kind == CutKind::Pause {
@@ -159,6 +179,27 @@ pub(super) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: egui::Rect) 
                 search = search.doc_key(key);
             }
             search.show(ui);
+            // The shortest pause shown between the words and removed by Remove Pauses.
+            let shortest = NumberField::new(tl!("Shortest pause"), Bind::given(Some(app.ui.transcript_pause_seconds)))
+                .range(MIN_PAUSE_SECONDS..=MAX_PAUSE_SECONDS)
+                .step(0.1)
+                .scrub_step(0.05)
+                .unit(tl!("s"))
+                .look(FieldLook::Inline)
+                .fit(NumberFit::Value)
+                .automation_key("text.transcript.pauseSeconds")
+                .show(ui);
+            if let Some(Some(v)) = shortest.edit.value() {
+                let v = v.clamp(MIN_PAUSE_SECONDS, MAX_PAUSE_SECONDS);
+                if v != app.ui.transcript_pause_seconds {
+                    app.ui.transcript_pause_seconds = v;
+                    // An open review finds its pauses again at the new length, keeping the filler words' marks.
+                    if review.as_ref().is_some_and(|r| r.items.iter().any(|c| c.kind == CutKind::Pause)) {
+                        actions.push(("transcript.removePauses".into(), json!({"preview": true, "minSeconds": v})));
+                    }
+                }
+            }
+            let pause_seconds = app.ui.transcript_pause_seconds;
             let params = range.as_ref().and_then(words_of).map_or_else(|| json!({}), |(from, to)| json!({"from": from, "to": to}));
             let items = [
                 ("extract", "transcript.extract", true),
@@ -172,7 +213,8 @@ pub(super) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: egui::Rect) 
                 // Removing filler words or pauses opens the review first.
                 let p = match command {
                     _ if needs_range => params.clone(),
-                    "transcript.removeFillers" | "transcript.removePauses" => json!({"preview": true}),
+                    "transcript.removeFillers" => json!({"preview": true}),
+                    "transcript.removePauses" => json!({"preview": true, "minSeconds": pause_seconds}),
                     _ => json!({}),
                 };
                 let command = CommandRef::with_params(command, p);
@@ -188,6 +230,14 @@ pub(super) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: egui::Rect) 
             let has_suggestions = r.items.iter().any(|c| c.kind == CutKind::Suggestion);
             Bar::new(tl!("Cut review"), BarKind::Tool).show(ui, |ui, _| {
                 Text::new(review_summary(marked, r.items.len(), removes)).automation_key("text.transcript.review.summary").show(ui);
+                if let Some(on) = Checkbox::new(Bind::given(app.ui.transcript_cut_list))
+                    .label(tl!("List cuts"))
+                    .automation_key("text.transcript.review.list")
+                    .show(ui)
+                    .value()
+                {
+                    app.ui.transcript_cut_list = *on;
+                }
                 let mut items = vec![
                     BarItem::new(CommandRef::with_params("transcript.applyCuts", json!({})))
                         .label(tl!("Remove marked"))
@@ -223,6 +273,22 @@ pub(super) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: egui::Rect) 
         let df = app.session.active_sequence().is_some_and(|seq| seq.settings.drop_frame);
         // The words sit in a sunken well under the toolbar, as production set them apart from the panel.
         Stack::new().fill().surface(SurfaceKind::Sunken).pad(Pad::Control).gap(Gap::Item).scroll(Scroll::vertical()).show(ui, |ui, _| {
+            // List cuts: each item of the review as a check box, checked while marked, above the words.
+            if let Some(r) = review.as_ref().filter(|_| app.ui.transcript_cut_list) {
+                for (ri, c) in r.items.iter().enumerate() {
+                    let time = format_time(c.span.start, rate, df, TimeDisplay::Timecode, 48_000);
+                    let label = cut_label(c, words, &time);
+                    if let Some(on) = Checkbox::new(Bind::given(c.marked))
+                        .label(label)
+                        .id_salt(("cut", ri))
+                        .automation_key(format!("text.transcript.review.item.{ri}"))
+                        .show(ui)
+                        .value()
+                    {
+                        actions.push(("transcript.markCuts".into(), json!({"items": [ri], "marked": *on})));
+                    }
+                }
+            }
             // A paragraph out of view does not run: it keeps the size of its last run, and a paragraph never shown takes
             // an upper estimate from its type roles' line heights and its word count.
             let (heading_line, body_line, body_size) = {

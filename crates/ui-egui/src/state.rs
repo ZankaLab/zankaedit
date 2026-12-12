@@ -683,6 +683,12 @@ pub struct UiState {
     /// Text panel ▸ Transcript: search text.
     #[serde(default)]
     pub transcript_search: String,
+    /// Text panel ▸ Transcript: the shortest pause, in seconds, shown as an item and removed by Remove Pauses.
+    #[serde(default = "default_pause_seconds")]
+    pub transcript_pause_seconds: f64,
+    /// Text panel ▸ Transcript: List cuts, the review's items as check boxes.
+    #[serde(default)]
+    pub transcript_cut_list: bool,
     /// Preferences ▸ Playback: play the rendered range when a preview render finishes.
     #[serde(default = "yes")]
     pub play_after_render: bool,
@@ -791,6 +797,11 @@ fn yes() -> bool {
     true
 }
 
+/// `transcript.removePauses`'s default `minSeconds`.
+fn default_pause_seconds() -> f64 {
+    1.0
+}
+
 impl Default for UiState {
     fn default() -> Self {
         Self {
@@ -860,6 +871,8 @@ impl Default for UiState {
             caption_followed: None,
             graphics_search: String::new(),
             transcript_search: String::new(),
+            transcript_pause_seconds: default_pause_seconds(),
+            transcript_cut_list: false,
             play_after_render: true,
             mixer_fx_open: false,
             mixer_hidden: Vec::new(),
